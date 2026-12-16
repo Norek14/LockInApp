@@ -10,7 +10,7 @@ Planowane: Dexie 4 (IndexedDB), React Router (hash), Zod, vite-plugin-pwa, Playw
 
 ## Komendy
 
-- `npm run dev` — serwer deweloperski
+- `npm run dev` — serwer deweloperski pod http://localhost:5173/LockInApp/ (`base` = ścieżka Pages)
 - `npm run lint` · `npm run typecheck` · `npm test` · `npm run build`
 - `npm run format` — Prettier na całym repo
 
@@ -46,4 +46,6 @@ Planowane: Dexie 4 (IndexedDB), React Router (hash), Zod, vite-plugin-pwa, Playw
 - **Jedna historyjka = jedna gałąź** od `main`: `feat/us-X.Y-krotki-opis`.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 - Przed commitem: lint, typecheck, test zielone (pre-commit uruchamia lint-staged).
+- Zamknięcie historyjki: lokalny merge `--ff-only` do `main`, push dopiero po zgodzie.
+- CI (`.github/workflows/ci.yml`): lint → typecheck → test → build; push do `main` = deploy na Pages.
 - Nie rób `git push` bez wyraźnej zgody.
