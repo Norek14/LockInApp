@@ -4,12 +4,18 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestServices } from '../../application/testing/test-services';
 import { defaultScreens } from '../screens';
+import { ServicesContext } from '../services/services-context';
 import { buildRoutes, type ScreenMap } from './routes';
 
 function renderApp(screens: ScreenMap = defaultScreens, initialPath = '/') {
   const router = createMemoryRouter(buildRoutes(screens), { initialEntries: [initialPath] });
-  render(<RouterProvider router={router} />);
+  render(
+    <ServicesContext value={createTestServices()}>
+      <RouterProvider router={router} />
+    </ServicesContext>,
+  );
   return router;
 }
 

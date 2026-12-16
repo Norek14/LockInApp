@@ -40,7 +40,7 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 
 ## Warstwa danych
 
-- Porty: `src/application/ports` (repozytoria, `UnitOfWork`, `IdGenerator`, `Clock`). Dexie: `src/infrastructure/db`.
+- Porty: `src/application/ports` (repozytoria, `UnitOfWork`, `IdGenerator`, `Clock`, `StoragePersistence`, `AppEnvironment`). Dexie: `src/infrastructure/db`.
 - Zapisy do kilku tabel zawsze w `unitOfWork.run`; w środku `await` tylko na repozytoriach.
 - Zmiana schematu = nowa pozycja w `schemaVersions` (`schema.ts`) + test wg szablonu `migrations.test.ts`.
   Istniejących wersji nie edytujemy.
@@ -49,7 +49,7 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 
 - Logika domeny testowana jednostkowo obok kodu (`*.test.ts`), importy z `vitest` jawnie.
 - Testy UI: `// @vitest-environment jsdom` w 1. linii + `import '../../test/dom'` (Testing Library).
-- Use case'y testujemy na `createInMemoryRepositories()` (`src/application/testing`).
+- Use case'y testujemy na `createInMemoryRepositories()`, komponenty na `createTestServices()` (`src/application/testing`).
 - Nowa metoda repozytorium = test w `repository-contract.ts` (biegnie na in-memory i Dexie).
 
 ## Workflow

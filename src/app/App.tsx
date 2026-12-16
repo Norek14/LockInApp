@@ -1,4 +1,5 @@
 import { createHashRouter } from 'react-router';
+import { ensurePersistentStorage } from '../application/storage/ensure-persistent-storage';
 import { RouterProvider } from 'react-router/dom';
 import { buildRoutes } from '../ui/navigation/routes';
 import { defaultScreens } from '../ui/screens';
@@ -8,6 +9,8 @@ import { createServices } from './container';
 import { PwaUpdater } from './PwaUpdater';
 
 const services = createServices();
+// Prośba o trwałe przechowywanie już przy starcie, nie dopiero po wejściu w „Więcej”.
+void ensurePersistentStorage(services.storage);
 const router = createHashRouter(buildRoutes(defaultScreens));
 
 export function App() {

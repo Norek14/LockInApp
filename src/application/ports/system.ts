@@ -8,3 +8,17 @@ export interface IdGenerator {
 export interface Clock {
   now(): Timestamp;
 }
+
+/** `best-effort` = przeglądarka może usunąć dane (brak miejsca, długie nieużywanie). */
+export type PersistenceState = 'persistent' | 'best-effort' | 'unsupported';
+
+/** Trwałe przechowywanie danych (StorageManager). */
+export interface StoragePersistence {
+  status(): Promise<PersistenceState>;
+  request(): Promise<PersistenceState>;
+}
+
+export interface AppEnvironment {
+  /** Uruchomiona z ikony na ekranie początkowym (standalone), a nie w karcie przeglądarki. */
+  isInstalledApp(): boolean;
+}
