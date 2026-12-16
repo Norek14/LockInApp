@@ -6,12 +6,13 @@
 
 React 19 + TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) + Vite,
 Tailwind CSS v4, Vitest, ESLint (typescript-eslint strictTypeChecked) + Prettier, husky + lint-staged.
-Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react. Planowane: Zod, vite-plugin-pwa, Playwright WebKit.
+Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-pwa (Workbox), Playwright WebKit. Planowane: Zod.
 
 ## Komendy
 
 - `npm run dev` — serwer deweloperski pod http://localhost:5173/LockInApp/ (`base` = ścieżka Pages)
 - `npm run lint` · `npm run typecheck` · `npm test` · `npm run build`
+- `npm run test:e2e` — Playwright WebKit (iPhone) na zbudowanej aplikacji, m.in. offline
 - `npm run format` — Prettier na całym repo
 
 ## Warstwy (Clean Architecture)
@@ -57,5 +58,6 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react. Planowane: Zo
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 - Przed commitem: lint, typecheck, test zielone (pre-commit uruchamia lint-staged).
 - Zamknięcie historyjki: lokalny merge `--ff-only` do `main`, push dopiero po zgodzie.
-- CI (`.github/workflows/ci.yml`): lint → typecheck → test → build; push do `main` = deploy na Pages.
+- CI (`.github/workflows/ci.yml`): lint → typecheck → test → build → e2e; push do `main` = deploy.
+- PWA: `registerType: prompt` (baner aktualizacji). Ikony z `public/logo.svg`: `npx pwa-assets-generator`.
 - Nie rób `git push` bez wyraźnej zgody.
