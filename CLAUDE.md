@@ -6,7 +6,7 @@
 
 React 19 + TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) + Vite,
 Tailwind CSS v4, Vitest, ESLint (typescript-eslint strictTypeChecked) + Prettier, husky + lint-staged.
-Dexie 4 (IndexedDB), uuid v7. Planowane: React Router (hash), Zod, vite-plugin-pwa, Playwright WebKit.
+Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react. Planowane: Zod, vite-plugin-pwa, Playwright WebKit.
 
 ## Komendy
 
@@ -21,7 +21,8 @@ Dexie 4 (IndexedDB), uuid v7. Planowane: React Router (hash), Zod, vite-plugin-p
 - `domain`: encje, value objects, czyste funkcje (makro, lista zakupów). Zero React/Dexie/IO.
 - `application`: use case'y, interfejsy repozytoriów, DTO. Importuje tylko `domain`.
 - `infrastructure`: Dexie (schemat, migracje, repozytoria), import/eksport plików.
-- `ui`: ekrany, komponenty, hooki `useLiveQuery`.
+- `ui`: ekrany, komponenty, hooki `useLiveQuery`. Serwisy z `useServices()`, błędy domenowe przez
+  `useToast().showError`. Zakładki w `ui/navigation/tabs.ts`; każdy ekran ma własny `errorElement`.
 - `app`: kompozycja zależności, routing, PWA.
 - Importy „w górę” blokuje ESLint (`no-restricted-imports` w `eslint.config.js`). Nie obchodź reguły.
 
@@ -46,6 +47,7 @@ Dexie 4 (IndexedDB), uuid v7. Planowane: React Router (hash), Zod, vite-plugin-p
 ## Testy
 
 - Logika domeny testowana jednostkowo obok kodu (`*.test.ts`), importy z `vitest` jawnie.
+- Testy UI: `// @vitest-environment jsdom` w 1. linii + `import '../../test/dom'` (Testing Library).
 - Use case'y testujemy na `createInMemoryRepositories()` (`src/application/testing`).
 - Nowa metoda repozytorium = test w `repository-contract.ts` (biegnie na in-memory i Dexie).
 

@@ -1,0 +1,26 @@
+import type { ComponentType } from 'react';
+import { Navigate, type RouteObject } from 'react-router';
+import { ScreenError } from '../errors/ScreenError';
+import { AppLayout } from './AppLayout';
+import { DEFAULT_PATH, tabs, type TabId } from './tabs';
+
+export type ScreenMap = Readonly<Record<TabId, ComponentType>>;
+
+/** Każdy ekran ma własny `errorElement`, więc błąd jednego ekranu nie wyłącza paska zakładek. */
+export function buildRoutes(screens: ScreenMap): RouteObject[] {
+  return [
+    {
+      path: '/',
+      element: <AppLayout />,
+      errorElement: <ScreenError />,
+      children: [
+        { index: true, element: <Navigate to={DEFAULT_PATH} replace /> },
+        ...tabs.map(({ id, path }): RouteObject => {
+          const Screen = screens[id];
+          return { path, element: <Screen />, errorElement: <ScreenError /> };
+        }),
+        { path: '*', element: <Navigate to={DEFAULT_PATH} replace /> },
+      ],
+    },
+  ];
+}

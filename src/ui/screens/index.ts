@@ -1,0 +1,14 @@
+import type { ScreenMap } from '../navigation/routes';
+import { MoreScreen } from './MoreScreen';
+import { PantryScreen } from './PantryScreen';
+import { PlanScreen } from './PlanScreen';
+import { RecipesScreen } from './RecipesScreen';
+import { ShoppingScreen } from './ShoppingScreen';
+
+export const defaultScreens: ScreenMap = {
+  plan: PlanScreen,
+  pantry: PantryScreen,
+  recipes: RecipesScreen,
+  shopping: ShoppingScreen,
+  more: MoreScreen,
+};
