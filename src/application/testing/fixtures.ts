@@ -1,0 +1,99 @@
+import type {
+  PantryStock,
+  Product,
+  Recipe,
+  RecipeIngredient,
+  ShoppingCheck,
+  StockMovement,
+  WeekPlan,
+  WeekPlanItem,
+} from '../../domain/model';
+
+let seq = 0;
+const nextId = (prefix: string) => `${prefix}-${String(++seq).padStart(4, '0')}`;
+
+export const aProduct = (overrides: Partial<Product> = {}): Product => {
+  const id = overrides.id ?? nextId('product');
+  return {
+    id,
+    slug: id,
+    name: 'Ryż basmati',
+    category: 'Sypkie',
+    baseUnit: 'g',
+    kcal: 350,
+    protein: 7,
+    carbs: 78,
+    fat: 1,
+    packageSize: 1000,
+    packageLabel: '1 kg',
+    isStaple: false,
+    ...overrides,
+  };
+};
+
+export const aRecipe = (overrides: Partial<Recipe> = {}): Recipe => {
+  const id = overrides.id ?? nextId('recipe');
+  return {
+    id,
+    slug: id,
+    name: 'Kurczak z ryżem',
+    category: 'Obiad',
+    taste: 'wytrawne',
+    prepMinutes: 30,
+    freezable: true,
+    equipment: 'patelnia',
+    instructions: 'Ugotuj ryż, usmaż kurczaka.',
+    updatedAt: 1_700_000_000_000,
+    ...overrides,
+  };
+};
+
+export const anIngredient = (overrides: Partial<RecipeIngredient> = {}): RecipeIngredient => ({
+  id: nextId('ingredient'),
+  recipeId: 'recipe-x',
+  productId: 'product-x',
+  quantity: 100,
+  ...overrides,
+});
+
+export const aStock = (overrides: Partial<PantryStock> = {}): PantryStock => ({
+  productId: 'product-x',
+  quantity: 500,
+  lowFlag: false,
+  updatedAt: 1_700_000_000_000,
+  ...overrides,
+});
+
+export const aMovement = (overrides: Partial<StockMovement> = {}): StockMovement => ({
+  id: nextId('movement'),
+  productId: 'product-x',
+  delta: 100,
+  reason: 'PURCHASE',
+  batchId: 'batch-x',
+  createdAt: 1_700_000_000_000,
+  ...overrides,
+});
+
+export const aWeekPlan = (overrides: Partial<WeekPlan> = {}): WeekPlan => ({
+  id: nextId('plan'),
+  weekStart: '2027-01-04',
+  updatedAt: 1_700_000_000_000,
+  ...overrides,
+});
+
+export const aWeekPlanItem = (overrides: Partial<WeekPlanItem> = {}): WeekPlanItem => ({
+  id: nextId('item'),
+  weekPlanId: 'plan-x',
+  recipeId: 'recipe-x',
+  portions: 4,
+  portionsDone: 0,
+  ...overrides,
+});
+
+export const aShoppingCheck = (overrides: Partial<ShoppingCheck> = {}): ShoppingCheck => ({
+  id: nextId('check'),
+  weekPlanId: 'plan-x',
+  productId: 'product-x',
+  packages: 1,
+  ...overrides,
+});

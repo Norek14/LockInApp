@@ -6,7 +6,7 @@
 
 React 19 + TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) + Vite,
 Tailwind CSS v4, Vitest, ESLint (typescript-eslint strictTypeChecked) + Prettier, husky + lint-staged.
-Planowane: Dexie 4 (IndexedDB), React Router (hash), Zod, vite-plugin-pwa, Playwright WebKit.
+Dexie 4 (IndexedDB), uuid v7. Planowane: React Router (hash), Zod, vite-plugin-pwa, Playwright WebKit.
 
 ## Komendy
 
@@ -36,10 +36,18 @@ Planowane: Dexie 4 (IndexedDB), React Router (hash), Zod, vite-plugin-pwa, Playw
 - Używane w historii przepisy/produkty archiwizujemy (`archivedAt`), nie usuwamy.
 - Lista zakupów i makro są liczone w locie, nie zapisywane.
 
+## Warstwa danych
+
+- Porty: `src/application/ports` (repozytoria, `UnitOfWork`, `IdGenerator`, `Clock`). Dexie: `src/infrastructure/db`.
+- Zapisy do kilku tabel zawsze w `unitOfWork.run`; w środku `await` tylko na repozytoriach.
+- Zmiana schematu = nowa pozycja w `schemaVersions` (`schema.ts`) + test wg szablonu `migrations.test.ts`.
+  Istniejących wersji nie edytujemy.
+
 ## Testy
 
 - Logika domeny testowana jednostkowo obok kodu (`*.test.ts`), importy z `vitest` jawnie.
-- Repozytoria w testach use case'ów: implementacje in-memory.
+- Use case'y testujemy na `createInMemoryRepositories()` (`src/application/testing`).
+- Nowa metoda repozytorium = test w `repository-contract.ts` (biegnie na in-memory i Dexie).
 
 ## Workflow
 

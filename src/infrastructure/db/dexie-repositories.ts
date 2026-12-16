@@ -1,0 +1,90 @@
+import type { Repositories, UnitOfWork } from '../../application/ports';
+import type { SettingKey, Settings } from '../../domain/model';
+import type { LockInDb } from './lockin-db';
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
+const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
+
+export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWork: UnitOfWork } {
+  return {
+    unitOfWork: {
+      run: (work) => db.transaction('rw', db.tables, work),
+    },
+
+    products: {
+      getById: (id) => db.products.get(id),
+      getBySlug: (slug) => db.products.get({ slug }),
+      list: async (options) => {
+        const rows = await db.products.toArray();
+        return (options?.includeArchived ? rows : rows.filter(notArchived)).sort(byName);
+      },
+      save: async (product) => {
+        await db.products.put(product);
+      },
+    },
+
+    recipes: {
+      getById: (id) => db.recipes.get(id),
+      getBySlug: (slug) => db.recipes.get({ slug }),
+      list: async (options) => {
+        const rows = await db.recipes.toArray();
+        return (options?.includeArchived ? rows : rows.filter(notArchived)).sort(byName);
+      },
+      save: async (recipe) => {
+        await db.recipes.put(recipe);
+      },
+      getIngredients: (recipeId) => db.recipeIngredients.where({ recipeId }).toArray(),
+      replaceIngredients: (recipeId, ingredients) =>
+        db.transaction('rw', db.recipeIngredients, async () => {
+          await db.recipeIngredients.where({ recipeId }).delete();
+          for (const ingredient of ingredients) await db.recipeIngredients.add(ingredient);
+        }),
+    },
+
+    pantryStock: {
+      get: (productId) => db.pantryStock.get(productId),
+      list: () => db.pantryStock.toArray(),
+      save: async (stock) => {
+        await db.pantryStock.put(stock);
+      },
+    },
+
+    stockMovements: {
+      append: (movements) =>
+        db.transaction('rw', db.stockMovements, async () => {
+          // add w pętli (nie bulkAdd), żeby duplikat dawał ConstraintError i wycofywał całą partię.
+          for (const movement of movements) await db.stockMovements.add(movement);
+        }),
+      listByProduct: (productId) => db.stockMovements.where({ productId }).sortBy('createdAt'),
+      listByBatch: (batchId) => db.stockMovements.where({ batchId }).sortBy('createdAt'),
+    },
+
+    weekPlans: {
+      getById: (id) => db.weekPlans.get(id),
+      getByWeekStart: (weekStart) => db.weekPlans.get({ weekStart }),
+      save: async (plan) => {
+        await db.weekPlans.put(plan);
+      },
+      listItems: (weekPlanId) => db.weekPlanItems.where({ weekPlanId }).toArray(),
+      saveItem: async (item) => {
+        await db.weekPlanItems.put(item);
+      },
+      deleteItem: (id) => db.weekPlanItems.delete(id),
+    },
+
+    shoppingChecks: {
+      listByPlan: (weekPlanId) => db.shoppingChecks.where({ weekPlanId }).toArray(),
+      save: async (check) => {
+        await db.shoppingChecks.put(check);
+      },
+    },
+
+    settings: {
+      get: async <K extends SettingKey>(key: K) =>
+        (await db.settings.get(key))?.value as Settings[K] | undefined,
+      set: async (key, value) => {
+        await db.settings.put({ key, value });
+      },
+    },
+  };
+}

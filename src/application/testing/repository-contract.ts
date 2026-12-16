@@ -1,0 +1,249 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Repositories, UnitOfWork } from '../ports';
+import {
+  aMovement,
+  anIngredient,
+  aProduct,
+  aRecipe,
+  aShoppingCheck,
+  aStock,
+  aWeekPlan,
+  aWeekPlanItem,
+} from './fixtures';
+
+export type RepositoryHarness = Repositories & { unitOfWork: UnitOfWork };
+
+/** Ten sam zestaw testów dla każdej implementacji repozytoriów (in-memory i Dexie). */
+export function describeRepositoryContract(
+  name: string,
+  setup: () => Promise<{ repos: RepositoryHarness; teardown?: () => Promise<void> }>,
+): void {
+  describe(`Repozytoria: ${name}`, () => {
+    let repos: RepositoryHarness;
+    let teardown: (() => Promise<void>) | undefined;
+
+    beforeEach(async () => {
+      ({ repos, teardown } = await setup());
+    });
+
+    afterEach(async () => {
+      await teardown?.();
+    });
+
+    const rejectsWithConstraint = (promise: Promise<unknown>) =>
+      expect(promise).rejects.toMatchObject({ name: 'ConstraintError' });
+
+    describe('products', () => {
+      it('zapisuje i odczytuje po id oraz slug (pola opcjonalne bez zmian)', async () => {
+        const product = aProduct({ slug: 'ryz-basmati' });
+        const egg = aProduct({ slug: 'jajko', baseUnit: 'szt', gramsPerPiece: 60 });
+        await repos.products.save(product);
+        await repos.products.save(egg);
+
+        expect(await repos.products.getById(product.id)).toEqual(product);
+        expect(await repos.products.getBySlug('jajko')).toEqual(egg);
+        expect(await repos.products.getBySlug('brak')).toBeUndefined();
+      });
+
+      it('save aktualizuje istniejący rekord (upsert)', async () => {
+        const product = aProduct();
+        await repos.products.save(product);
+        await repos.products.save({ ...product, name: 'Ryż jaśminowy' });
+
+        expect((await repos.products.getById(product.id))?.name).toBe('Ryż jaśminowy');
+        expect(await repos.products.list()).toHaveLength(1);
+      });
+
+      it('list pomija zarchiwizowane i sortuje po polsku', async () => {
+        await repos.products.save(aProduct({ name: 'Ser' }));
+        await repos.products.save(aProduct({ name: 'Łosoś' }));
+        await repos.products.save(aProduct({ name: 'Jajka' }));
+        await repos.products.save(aProduct({ name: 'Mąka', archivedAt: 1 }));
+
+        const names = (await repos.products.list()).map((p) => p.name);
+        expect(names).toEqual(['Jajka', 'Łosoś', 'Ser']);
+        expect(await repos.products.list({ includeArchived: true })).toHaveLength(4);
+      });
+
+      it('odrzuca duplikat slug', async () => {
+        await repos.products.save(aProduct({ slug: 'mleko' }));
+        await rejectsWithConstraint(repos.products.save(aProduct({ slug: 'mleko' })));
+      });
+    });
+
+    describe('recipes', () => {
+      it('zapisuje przepis, pomija zarchiwizowane w list', async () => {
+        const recipe = aRecipe({ slug: 'kurczak-ryz', fridgeDays: 3 });
+        await repos.recipes.save(recipe);
+        await repos.recipes.save(aRecipe({ archivedAt: 1 }));
+
+        expect(await repos.recipes.getBySlug('kurczak-ryz')).toEqual(recipe);
+        expect(await repos.recipes.list()).toEqual([recipe]);
+      });
+
+      it('replaceIngredients zastępuje cały skład', async () => {
+        const recipeId = 'r1';
+        await repos.recipes.replaceIngredients(recipeId, [
+          anIngredient({ recipeId, productId: 'a' }),
+          anIngredient({ recipeId, productId: 'b' }),
+        ]);
+        await repos.recipes.replaceIngredients(recipeId, [
+          anIngredient({ recipeId, productId: 'c' }),
+        ]);
+        await repos.recipes.replaceIngredients('r2', [
+          anIngredient({ recipeId: 'r2', productId: 'a' }),
+        ]);
+
+        const ingredients = await repos.recipes.getIngredients(recipeId);
+        expect(ingredients.map((i) => i.productId)).toEqual(['c']);
+      });
+
+      it('odrzuca ten sam produkt dwa razy i zostawia poprzedni skład', async () => {
+        const recipeId = 'r1';
+        await repos.recipes.replaceIngredients(recipeId, [
+          anIngredient({ recipeId, productId: 'a' }),
+        ]);
+
+        await rejectsWithConstraint(
+          repos.recipes.replaceIngredients(recipeId, [
+            anIngredient({ recipeId, productId: 'b' }),
+            anIngredient({ recipeId, productId: 'b' }),
+          ]),
+        );
+        const ingredients = await repos.recipes.getIngredients(recipeId);
+        expect(ingredients.map((i) => i.productId)).toEqual(['a']);
+      });
+    });
+
+    describe('pantryStock', () => {
+      it('zapisuje stan per produkt (upsert po productId)', async () => {
+        await repos.pantryStock.save(aStock({ productId: 'p1', quantity: 100 }));
+        await repos.pantryStock.save(aStock({ productId: 'p1', quantity: 250, lowFlag: true }));
+        await repos.pantryStock.save(aStock({ productId: 'p2' }));
+
+        expect(await repos.pantryStock.get('p1')).toMatchObject({ quantity: 250, lowFlag: true });
+        expect(await repos.pantryStock.list()).toHaveLength(2);
+      });
+    });
+
+    describe('stockMovements (ledger)', () => {
+      it('dopisuje ruchy i listuje po produkcie rosnąco po czasie oraz po batchu', async () => {
+        await repos.stockMovements.append([
+          aMovement({ productId: 'p1', createdAt: 30, batchId: 'b2' }),
+          aMovement({ productId: 'p1', createdAt: 10, batchId: 'b1' }),
+          aMovement({ productId: 'p2', createdAt: 20, batchId: 'b1' }),
+        ]);
+
+        const p1 = await repos.stockMovements.listByProduct('p1');
+        expect(p1.map((m) => m.createdAt)).toEqual([10, 30]);
+        const b1 = await repos.stockMovements.listByBatch('b1');
+        expect(b1.map((m) => m.productId)).toEqual(['p1', 'p2']);
+      });
+
+      it('partia z duplikatem id nie zapisuje niczego', async () => {
+        const existing = aMovement({ productId: 'p1' });
+        await repos.stockMovements.append([existing]);
+
+        await rejectsWithConstraint(
+          repos.stockMovements.append([aMovement({ productId: 'p1' }), existing]),
+        );
+        expect(await repos.stockMovements.listByProduct('p1')).toEqual([existing]);
+      });
+    });
+
+    describe('weekPlans', () => {
+      it('znajduje plan po weekStart i zarządza pozycjami', async () => {
+        const plan = aWeekPlan({ weekStart: '2027-01-11' });
+        await repos.weekPlans.save(plan);
+        const item = aWeekPlanItem({ weekPlanId: plan.id, recipeId: 'r1' });
+        await repos.weekPlans.saveItem(item);
+        await repos.weekPlans.saveItem(aWeekPlanItem({ weekPlanId: plan.id, recipeId: 'r2' }));
+        await repos.weekPlans.saveItem({ ...item, portionsDone: 2 });
+
+        expect(await repos.weekPlans.getByWeekStart('2027-01-11')).toEqual(plan);
+        expect(await repos.weekPlans.getById(plan.id)).toEqual(plan);
+        expect(await repos.weekPlans.listItems(plan.id)).toHaveLength(2);
+
+        await repos.weekPlans.deleteItem(item.id);
+        const items = await repos.weekPlans.listItems(plan.id);
+        expect(items.map((i) => i.recipeId)).toEqual(['r2']);
+      });
+
+      it('jeden plan na tydzień i jeden przepis raz w planie', async () => {
+        await repos.weekPlans.save(aWeekPlan({ weekStart: '2027-01-18' }));
+        await rejectsWithConstraint(repos.weekPlans.save(aWeekPlan({ weekStart: '2027-01-18' })));
+
+        await repos.weekPlans.saveItem(aWeekPlanItem({ weekPlanId: 'p', recipeId: 'r' }));
+        await rejectsWithConstraint(
+          repos.weekPlans.saveItem(aWeekPlanItem({ weekPlanId: 'p', recipeId: 'r' })),
+        );
+      });
+    });
+
+    describe('shoppingChecks', () => {
+      it('listuje odhaczenia planu, jeden produkt raz na plan', async () => {
+        const check = aShoppingCheck({ weekPlanId: 'w1', productId: 'p1', checkedAt: 5 });
+        await repos.shoppingChecks.save(check);
+        await repos.shoppingChecks.save(aShoppingCheck({ weekPlanId: 'w2', productId: 'p1' }));
+
+        expect(await repos.shoppingChecks.listByPlan('w1')).toEqual([check]);
+        await rejectsWithConstraint(
+          repos.shoppingChecks.save(aShoppingCheck({ weekPlanId: 'w1', productId: 'p1' })),
+        );
+      });
+    });
+
+    describe('settings', () => {
+      it('zapisuje i odczytuje typowane wartości', async () => {
+        expect(await repos.settings.get('lastBackupAt')).toBeUndefined();
+        const targets = { kcal: 2500, protein: 190, carbs: 250, fat: 80 };
+        await repos.settings.set('macroTargets', targets);
+        await repos.settings.set('lastBackupAt', 123);
+
+        expect(await repos.settings.get('macroTargets')).toEqual(targets);
+        expect(await repos.settings.get('lastBackupAt')).toBe(123);
+      });
+    });
+
+    describe('unitOfWork', () => {
+      it('utrwala zapisy z wielu tabel i zwraca wynik', async () => {
+        const result = await repos.unitOfWork.run(async () => {
+          await repos.stockMovements.append([aMovement({ productId: 'p1', delta: 200 })]);
+          await repos.pantryStock.save(aStock({ productId: 'p1', quantity: 200 }));
+          return 'ok';
+        });
+
+        expect(result).toBe('ok');
+        expect(await repos.stockMovements.listByProduct('p1')).toHaveLength(1);
+        expect((await repos.pantryStock.get('p1'))?.quantity).toBe(200);
+      });
+
+      it('gdy jeden zapis się nie powiedzie, żadna zmiana nie zostaje zapisana', async () => {
+        await repos.products.save(aProduct({ slug: 'mleko' }));
+
+        await rejectsWithConstraint(
+          repos.unitOfWork.run(async () => {
+            await repos.stockMovements.append([aMovement({ productId: 'p1' })]);
+            await repos.pantryStock.save(aStock({ productId: 'p1' }));
+            await repos.products.save(aProduct({ slug: 'mleko' }));
+          }),
+        );
+
+        expect(await repos.stockMovements.listByProduct('p1')).toEqual([]);
+        expect(await repos.pantryStock.get('p1')).toBeUndefined();
+        expect(await repos.products.list()).toHaveLength(1);
+      });
+
+      it('wycofuje zmiany także przy błędzie aplikacji', async () => {
+        await expect(
+          repos.unitOfWork.run(async () => {
+            await repos.pantryStock.save(aStock({ productId: 'p1' }));
+            throw new Error('przerwano');
+          }),
+        ).rejects.toThrow('przerwano');
+
+        expect(await repos.pantryStock.get('p1')).toBeUndefined();
+      });
+    });
+  });
+}

@@ -1,0 +1,85 @@
+import type {
+  Id,
+  IsoDate,
+  PantryStock,
+  Product,
+  Recipe,
+  RecipeIngredient,
+  SettingKey,
+  Settings,
+  ShoppingCheck,
+  StockMovement,
+  WeekPlan,
+  WeekPlanItem,
+} from '../../domain/model';
+
+/**
+ * Repozytoria zwracają kopie encji; `save` to upsert po kluczu głównym.
+ * Naruszenie unikalnego indeksu (np. `slug`) odrzuca promise błędem o nazwie `ConstraintError`.
+ */
+
+export interface ListOptions {
+  readonly includeArchived?: boolean;
+}
+
+export interface ProductRepository {
+  getById(id: Id): Promise<Product | undefined>;
+  getBySlug(slug: string): Promise<Product | undefined>;
+  /** Domyślnie bez zarchiwizowanych; posortowane po nazwie. */
+  list(options?: ListOptions): Promise<Product[]>;
+  save(product: Product): Promise<void>;
+}
+
+export interface RecipeRepository {
+  getById(id: Id): Promise<Recipe | undefined>;
+  getBySlug(slug: string): Promise<Recipe | undefined>;
+  /** Domyślnie bez zarchiwizowanych; posortowane po nazwie. */
+  list(options?: ListOptions): Promise<Recipe[]>;
+  save(recipe: Recipe): Promise<void>;
+  getIngredients(recipeId: Id): Promise<RecipeIngredient[]>;
+  /** Zastępuje cały skład przepisu. */
+  replaceIngredients(recipeId: Id, ingredients: readonly RecipeIngredient[]): Promise<void>;
+}
+
+export interface PantryStockRepository {
+  get(productId: Id): Promise<PantryStock | undefined>;
+  list(): Promise<PantryStock[]>;
+  save(stock: PantryStock): Promise<void>;
+}
+
+/** Księga ruchów — celowo bez update/delete (append-only). */
+export interface StockMovementRepository {
+  append(movements: readonly StockMovement[]): Promise<void>;
+  /** Posortowane rosnąco po `createdAt`. */
+  listByProduct(productId: Id): Promise<StockMovement[]>;
+  listByBatch(batchId: Id): Promise<StockMovement[]>;
+}
+
+export interface WeekPlanRepository {
+  getById(id: Id): Promise<WeekPlan | undefined>;
+  getByWeekStart(weekStart: IsoDate): Promise<WeekPlan | undefined>;
+  save(plan: WeekPlan): Promise<void>;
+  listItems(weekPlanId: Id): Promise<WeekPlanItem[]>;
+  saveItem(item: WeekPlanItem): Promise<void>;
+  deleteItem(id: Id): Promise<void>;
+}
+
+export interface ShoppingCheckRepository {
+  listByPlan(weekPlanId: Id): Promise<ShoppingCheck[]>;
+  save(check: ShoppingCheck): Promise<void>;
+}
+
+export interface SettingsRepository {
+  get<K extends SettingKey>(key: K): Promise<Settings[K] | undefined>;
+  set<K extends SettingKey>(key: K, value: Settings[K]): Promise<void>;
+}
+
+export interface Repositories {
+  readonly products: ProductRepository;
+  readonly recipes: RecipeRepository;
+  readonly pantryStock: PantryStockRepository;
+  readonly stockMovements: StockMovementRepository;
+  readonly weekPlans: WeekPlanRepository;
+  readonly shoppingChecks: ShoppingCheckRepository;
+  readonly settings: SettingsRepository;
+}
