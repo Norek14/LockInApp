@@ -7,13 +7,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestServices } from '../../application/testing/test-services';
 import { defaultScreens } from '../screens';
 import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
 import { buildRoutes, type ScreenMap } from './routes';
 
 function renderApp(screens: ScreenMap = defaultScreens, initialPath = '/') {
   const router = createMemoryRouter(buildRoutes(screens), { initialEntries: [initialPath] });
   render(
     <ServicesContext value={createTestServices()}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </ServicesContext>,
   );
   return router;

@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import '../../test/dom';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { aProduct, aRecipe, anIngredient } from '../../application/testing/fixtures';
+import { createDexieTestServices } from '../../test/dexie-services';
+import { buildRoutes } from '../navigation/routes';
+import { defaultScreens } from '../screens';
+import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
+
+/** Czwartek 24.12.2026 12:00 w Warszawie — tydzień 21–27 grudnia. */
+const NOW = Date.parse('2026-12-24T12:00:00+01:00');
+
+async function renderPlan(path = '/plan') {
+  const services = createDexieTestServices({ clock: { now: () => NOW } });
+  await services.products.save(
+    aProduct({ id: 'kurczak', kcal: 110, protein: 23, carbs: 0, fat: 1.5 }),
+  );
+  await services.recipes.saveMany([
+    aRecipe({ id: 'butter', name: 'Butter chicken', category: 'lunch' }),
+    aRecipe({ id: 'owsianka', name: 'Owsianka', category: 'breakfast' }),
+  ]);
+  await services.recipes.replaceIngredients('butter', [
+    anIngredient({ recipeId: 'butter', productId: 'kurczak', quantity: 200 }),
+  ]);
+  const router = createMemoryRouter(buildRoutes(defaultScreens), { initialEntries: [path] });
+  render(
+    <ServicesContext value={services}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </ServicesContext>,
+  );
+  return { services, router, user: userEvent.setup() };
+}
+
+async function addRecipe(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const buttons = await screen.findAllByRole('button', { name: 'Dodaj przepis' });
+  await user.click(buttons[0] ?? screen.getByRole('main'));
+  const picker = screen.getByRole('dialog', { name: 'Dodaj do planu' });
+  await user.click(await within(picker).findByRole('button', { name: new RegExp(name) }));
+}
+
+describe('PlanScreen', () => {
+  it('tworzy pusty plan bieżącego tygodnia od poniedziałku', async () => {
+    const { services } = await renderPlan();
+    expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
+    expect(screen.getByText('21–27 grudnia 2026')).toBeInTheDocument();
+    expect(screen.getByText('Ten tydzień')).toBeInTheDocument();
+    expect(await services.weekPlans.getByWeekStart('2026-12-21')).toBeDefined();
+  });
+
+  it('dodaje przepis, ustawia 4 porcje stepperem i usuwa pozycję', async () => {
+    const { services, user } = await renderPlan();
+    await addRecipe(user, 'Butter chicken');
+
+    const row = await screen.findByRole('listitem', { name: 'Butter chicken' });
+    expect(row).toHaveTextContent('220 kcal · 46 g B / porcja');
+    expect(row).toHaveTextContent('0 z 1 ugotowanych');
+    const more = within(row).getByRole('button', { name: 'Więcej porcji: Butter chicken' });
+    for (let i = 0; i < 3; i++) await user.click(more);
+
+    // Stepper pokazuje 4 od razu (optymistycznie); reszta po zapisie do bazy.
+    expect(within(row).getByText('4 porcje')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(row).toHaveTextContent('0 z 4 ugotowanych');
+    });
+    expect(screen.getByText('1 przepis · 4 porcje')).toBeInTheDocument();
+    const plan = await services.weekPlans.getByWeekStart('2026-12-21');
+    expect(await services.weekPlans.listItems(plan?.id ?? '')).toMatchObject([
+      { recipeId: 'butter', portions: 4, portionsDone: 0 },
+    ]);
+
+    await user.click(within(row).getByRole('button', { name: 'Usuń z planu: Butter chicken' }));
+    expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
+  });
+
+  it('grupuje pozycje wg posiłku i nie dubluje przepisu', async () => {
+    const { user } = await renderPlan();
+    await addRecipe(user, 'Butter chicken');
+    await screen.findByRole('listitem', { name: 'Butter chicken' });
+    await addRecipe(user, 'Owsianka');
+    await screen.findByRole('listitem', { name: 'Owsianka' });
+
+    const sections = screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'));
+    expect(sections).toEqual(['Śniadanie', 'Obiad']);
+
+    await addRecipe(user, 'Butter chicken');
+    expect(
+      await screen.findByText('Butter chicken jest już w planie — zmień liczbę porcji'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem', { name: 'Butter chicken' })).toHaveLength(1);
+  });
+
+  it('następny tydzień ma osobny plan, a „Wróć do bieżącego” wraca', async () => {
+    const { router, user } = await renderPlan();
+    await addRecipe(user, 'Butter chicken');
+    await screen.findByRole('listitem', { name: 'Butter chicken' });
+
+    await user.click(screen.getByRole('button', { name: 'Następny tydzień' }));
+    expect(await screen.findByText('28 grudnia 2026 – 3 stycznia 2027')).toBeInTheDocument();
+    expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?tydzien=2026-12-28');
+
+    await user.click(screen.getByRole('button', { name: 'Wróć do bieżącego tygodnia' }));
+    expect(await screen.findByRole('listitem', { name: 'Butter chicken' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('nie pozwala zejść poniżej ugotowanych porcji ani usunąć takiej pozycji', async () => {
+    const { services } = await renderPlan('/plan?tydzien=2026-12-23');
+    // Dowolny dzień w adresie wskazuje tydzień od poniedziałku.
+    expect(await screen.findByText('21–27 grudnia 2026')).toBeInTheDocument();
+    const plan = await services.weekPlans.getByWeekStart('2026-12-21');
+    await services.weekPlans.saveItem({
+      id: 'item',
+      weekPlanId: plan?.id ?? '',
+      recipeId: 'butter',
+      portions: 4,
+      portionsDone: 4,
+    });
+
+    const row = await screen.findByRole('listitem', { name: 'Butter chicken' });
+    expect(row).toHaveTextContent('4 z 4 ugotowanych');
+    expect(within(row).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
+    expect(
+      within(row).getByRole('button', { name: 'Mniej porcji: Butter chicken' }),
+    ).toBeDisabled();
+    expect(
+      within(row).getByRole('button', { name: 'Usuń z planu: Butter chicken' }),
+    ).toBeDisabled();
+  });
+
+  it('otwiera przepis z planu i wraca do planu', async () => {
+    const { router, user } = await renderPlan('/plan?tydzien=2026-12-28');
+    await addRecipe(user, 'Butter chicken');
+    await user.click(await screen.findByRole('link', { name: 'Butter chicken' }));
+    expect(await screen.findByRole('heading', { name: 'Butter chicken' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Wróć' }));
+    expect(await screen.findByText('28 grudnia 2026 – 3 stycznia 2027')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/plan');
+  });
+});

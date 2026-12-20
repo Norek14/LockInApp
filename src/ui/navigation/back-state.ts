@@ -10,15 +10,22 @@ export const backState = (listPath: string, search: string): BackState => ({
   back: listPath + search,
 });
 
-export function readBack(state: unknown, listPath: string): string {
+/** Ścieżka powrotu ze stanu, o ile prowadzi do jednej z dozwolonych list (pierwsza = domyślna). */
+export function readBack(
+  state: unknown,
+  listPath: string,
+  ...otherPaths: readonly string[]
+): string {
   if (
     typeof state === 'object' &&
     state !== null &&
     'back' in state &&
-    typeof state.back === 'string' &&
-    (state.back === listPath || state.back.startsWith(`${listPath}?`))
+    typeof state.back === 'string'
   ) {
-    return state.back;
+    const back = state.back;
+    if ([listPath, ...otherPaths].some((path) => back === path || back.startsWith(`${path}?`))) {
+      return back;
+    }
   }
   return listPath;
 }

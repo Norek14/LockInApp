@@ -59,6 +59,8 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - Testy UI: `// @vitest-environment jsdom` w 1. linii + `import '../../test/dom'` (Testing Library;
   ładuje też `fake-indexeddb/auto`, bez którego `useLiveQuery` z dexie-react-hooks nie rusza).
 - Use case'y testujemy na `createInMemoryRepositories()`, komponenty na `createTestServices()` (`src/application/testing`).
+  Ekran, który ma się odświeżyć po zapisie bez nawigacji (`useLiveQuery`), testujemy na
+  `createDexieTestServices()` (`src/test/dexie-services.ts`) — live query widzi tylko zmiany w Dexie.
 - Nowa metoda repozytorium = test w `repository-contract.ts` (biegnie na in-memory i Dexie).
 
 ## Workflow

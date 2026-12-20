@@ -71,4 +71,22 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   ).toContainText('750 g');
   await page.getByRole('link', { name: 'Wróć' }).click();
   await expect(recipes.getByRole('listitem')).toHaveCount(8);
+
+  // US-6.1: plan tygodnia w porcjach.
+  await page.getByRole('link', { name: 'Plan' }).click();
+  await expect(page.getByText('Plan na ten tydzień jest pusty')).toBeVisible();
+  await page.getByRole('button', { name: 'Dodaj przepis' }).click();
+  const picker = page.getByRole('dialog', { name: 'Dodaj do planu' });
+  await picker.getByRole('searchbox', { name: 'Szukaj przepisu' }).fill('butter');
+  await picker.getByRole('button', { name: /Butter chicken proteinowy/ }).click();
+  const item = page.getByRole('listitem', { name: 'Butter chicken proteinowy' });
+  await expect(item).toContainText('797 kcal');
+  for (let i = 0; i < 3; i++) {
+    await item.getByRole('button', { name: 'Więcej porcji: Butter chicken proteinowy' }).click();
+  }
+  await expect(item).toContainText('0 z 4 ugotowanych');
+  await page.getByRole('button', { name: 'Następny tydzień' }).click();
+  await expect(page.getByText('Plan na ten tydzień jest pusty')).toBeVisible();
+  await page.getByRole('button', { name: 'Wróć do bieżącego tygodnia' }).click();
+  await expect(item).toContainText('4 porcje');
 });

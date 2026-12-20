@@ -1,13 +1,4 @@
-import {
-  Clock,
-  Minus,
-  Pencil,
-  Plus,
-  Refrigerator,
-  Snowflake,
-  Sun,
-  TriangleAlert,
-} from 'lucide-react';
+import { Clock, Pencil, Refrigerator, Snowflake, Sun, TriangleAlert } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { ZERO_MACROS, type Macros } from '../../domain/macros';
 import type { Product } from '../../domain/model';
@@ -21,6 +12,7 @@ import {
   type ScaledIngredient,
 } from '../../domain/recipe-scaling';
 import { Screen } from '../components/Screen';
+import { Stepper } from '../components/Stepper';
 import { UNIT_LABELS } from '../products/labels';
 import { formatNumber, RECIPE_CATEGORY_LABELS, servingsLabel, TASTE_LABELS } from './labels';
 import { editRecipePath, readBack } from './paths';
@@ -141,7 +133,16 @@ function RecipeDetails({ data }: { readonly data: RecipeDetailsData }) {
           <h2 id="ingredients-heading" className="text-lg font-semibold">
             Składniki
           </h2>
-          <ServingsStepper value={servings} onChange={setServings} />
+          <Stepper
+            value={servings}
+            min={MIN_SERVINGS}
+            max={MAX_SERVINGS}
+            onChange={setServings}
+            label="Liczba porcji"
+            decrementLabel="Mniej porcji"
+            incrementLabel="Więcej porcji"
+            format={servingsLabel}
+          />
         </div>
         {lines.length === 0 ? (
           <p className="text-neutral-600 dark:text-neutral-400">Przepis nie ma składników.</p>
@@ -230,46 +231,6 @@ function MacroCard({
         </p>
       )}
     </section>
-  );
-}
-
-function ServingsStepper({
-  value,
-  onChange,
-}: {
-  readonly value: number;
-  readonly onChange: (next: number) => void;
-}) {
-  const button =
-    'flex size-11 items-center justify-center rounded-full border border-neutral-300 text-emerald-700 disabled:text-neutral-300 dark:border-neutral-700 dark:text-emerald-400';
-  return (
-    <div role="group" aria-label="Liczba porcji" className="flex items-center gap-2">
-      <button
-        type="button"
-        aria-label="Mniej porcji"
-        disabled={value <= MIN_SERVINGS}
-        onClick={() => {
-          onChange(value - 1);
-        }}
-        className={button}
-      >
-        <Minus aria-hidden="true" className="size-5" />
-      </button>
-      <output aria-live="polite" className="min-w-20 text-center font-semibold tabular-nums">
-        {servingsLabel(value)}
-      </output>
-      <button
-        type="button"
-        aria-label="Więcej porcji"
-        disabled={value >= MAX_SERVINGS}
-        onClick={() => {
-          onChange(value + 1);
-        }}
-        className={button}
-      >
-        <Plus aria-hidden="true" className="size-5" />
-      </button>
-    </div>
   );
 }
 
