@@ -6,7 +6,7 @@
 
 React 19 + TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) + Vite,
 Tailwind CSS v4, Vitest, ESLint (typescript-eslint strictTypeChecked) + Prettier, husky + lint-staged.
-Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-pwa (Workbox), Playwright WebKit. Planowane: Zod.
+Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-pwa (Workbox), Playwright WebKit, Zod 4, Papa Parse.
 
 ## Komendy
 
@@ -44,6 +44,12 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - Zapisy do kilku tabel zawsze w `unitOfWork.run`; w środku `await` tylko na repozytoriach.
 - Zmiana schematu = nowa pozycja w `schemaVersions` (`schema.ts`) + test wg szablonu `migrations.test.ts`.
   Istniejących wersji nie edytujemy.
+
+## Import z arkusza
+
+- Kontrakt: `docs/import-format.md` (trzymać się dokładnie), fixture'y: `tests/fixtures/*.csv`.
+- `src/application/import`: `validateImportFiles` (Zod) → `previewImport` (diff po slugu) → `applyImport` (1 transakcja).
+- Komunikaty błędów: `plik, wiersz N, kolumna: powód` po polsku; zapisy zbiorcze (`saveMany`), nie pętla `save`.
 
 ## Testy
 

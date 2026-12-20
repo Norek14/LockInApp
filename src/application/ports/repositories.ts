@@ -28,6 +28,8 @@ export interface ProductRepository {
   /** Domyślnie bez zarchiwizowanych; posortowane po nazwie. */
   list(options?: ListOptions): Promise<Product[]>;
   save(product: Product): Promise<void>;
+  /** Upsert wielu rekordów atomowo (wszystkie albo żaden). */
+  saveMany(products: readonly Product[]): Promise<void>;
 }
 
 export interface RecipeRepository {
@@ -36,9 +38,15 @@ export interface RecipeRepository {
   /** Domyślnie bez zarchiwizowanych; posortowane po nazwie. */
   list(options?: ListOptions): Promise<Recipe[]>;
   save(recipe: Recipe): Promise<void>;
+  /** Upsert wielu rekordów atomowo (wszystkie albo żaden). */
+  saveMany(recipes: readonly Recipe[]): Promise<void>;
   getIngredients(recipeId: Id): Promise<RecipeIngredient[]>;
   /** Zastępuje cały skład przepisu. */
   replaceIngredients(recipeId: Id, ingredients: readonly RecipeIngredient[]): Promise<void>;
+  /** Zastępuje skład wielu przepisów naraz, atomowo. */
+  replaceIngredientsOfRecipes(
+    byRecipe: ReadonlyMap<Id, readonly RecipeIngredient[]>,
+  ): Promise<void>;
 }
 
 export interface PantryStockRepository {

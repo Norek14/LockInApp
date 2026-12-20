@@ -1,5 +1,6 @@
 import type { AppServices } from '../services';
 import { createInMemoryRepositories } from './in-memory-repositories';
+import { simpleCsvParser } from './simple-csv';
 
 /** Pełny zestaw serwisów do testów (repozytoria in-memory, deterministyczne id i czas). */
 export function createTestServices(overrides: Partial<AppServices> = {}): AppServices {
@@ -13,6 +14,7 @@ export function createTestServices(overrides: Partial<AppServices> = {}): AppSer
       request: () => Promise.resolve('persistent'),
     },
     environment: { isInstalledApp: () => true },
+    csv: simpleCsvParser,
     ...overrides,
   };
 }

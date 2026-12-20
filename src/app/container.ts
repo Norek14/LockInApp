@@ -1,5 +1,6 @@
 import type { AppServices } from '../application/services';
 import { browserEnvironment, browserStoragePersistence } from '../infrastructure/browser';
+import { papaCsvParser } from '../infrastructure/csv/papa-csv-parser';
 import { createDexieRepositories } from '../infrastructure/db/dexie-repositories';
 import { LockInDb } from '../infrastructure/db/lockin-db';
 import { systemClock, uuidV7Generator } from '../infrastructure/system';
@@ -12,5 +13,6 @@ export function createServices(db: LockInDb = new LockInDb()): AppServices {
     clock: systemClock,
     storage: browserStoragePersistence,
     environment: browserEnvironment,
+    csv: papaCsvParser,
   };
 }

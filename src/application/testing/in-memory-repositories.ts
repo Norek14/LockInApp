@@ -85,6 +85,12 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
           t.products.filter(options?.includeArchived ? undefined : notArchived).sort(byName),
         ),
       save: (product) => write(() => t.products.put(product)),
+      saveMany: (products) =>
+        write(() => {
+          t.products.atomically(() => {
+            for (const product of products) t.products.put(product);
+          });
+        }),
     },
 
     recipes: {
@@ -95,6 +101,12 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
           t.recipes.filter(options?.includeArchived ? undefined : notArchived).sort(byName),
         ),
       save: (recipe) => write(() => t.recipes.put(recipe)),
+      saveMany: (recipes) =>
+        write(() => {
+          t.recipes.atomically(() => {
+            for (const recipe of recipes) t.recipes.put(recipe);
+          });
+        }),
       getIngredients: (recipeId) =>
         Promise.resolve(t.recipeIngredients.filter((i) => i.recipeId === recipeId)),
       replaceIngredients: (recipeId, ingredients) =>
@@ -104,6 +116,17 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
               t.recipeIngredients.delete(old.id);
             }
             for (const ingredient of ingredients) t.recipeIngredients.add(ingredient);
+          });
+        }),
+      replaceIngredientsOfRecipes: (byRecipe) =>
+        write(() => {
+          t.recipeIngredients.atomically(() => {
+            for (const old of t.recipeIngredients.filter((i) => byRecipe.has(i.recipeId))) {
+              t.recipeIngredients.delete(old.id);
+            }
+            for (const ingredients of byRecipe.values()) {
+              for (const ingredient of ingredients) t.recipeIngredients.add(ingredient);
+            }
           });
         }),
     },

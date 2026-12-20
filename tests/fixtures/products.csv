@@ -1,0 +1,69 @@
+slug,name,category,base_unit,grams_per_piece,kcal_per_100,protein_per_100,carbs_per_100,fat_per_100,package_size,package_label,is_staple
+mieso-mielone-z-indyka,Mięso mielone z indyka,meat_fish,g,,135,20,0,6,500,opak. 500 g,false
+mieso-mielone-z-szynki-wieprzowej,Mięso mielone z szynki wieprzowej,meat_fish,g,,155,20,0,8,500,opak. 500 g,false
+parowki-drobiowe-90-miesa,Parówki drobiowe 90% mięsa,meat_fish,g,,210,14,1,17,200,opak. ~200 g,false
+piers-z-kurczaka,Pierś z kurczaka,meat_fish,g,,110,23,0,1.5,500,opak. ~500 g,false
+salami-spianata-piccante,Salami spianata piccante,meat_fish,g,,370,25,1,30,100,opak. ~100 g (plaster ~6 g),false
+szynka-z-indyka-wedlina,Szynka z indyka (wędlina),meat_fish,g,,100,19,2,2,100,opak. 100 g,false
+udo-z-kurczaka-bez-skory-i-kosci,Udo z kurczaka bez skóry i kości,meat_fish,g,,125,19.5,0,5,500,opak. ~500 g,false
+losos-wedzony,Łosoś wędzony,meat_fish,g,,180,21,0,10.5,100,opak. 100 g,false
+losos-swiezy-filet,Łosoś świeży (filet),meat_fish,g,,200,20,0,13,250,opak. ~250 g,false
+bialka-jaj-w-plynie,Białka jaj w płynie,dairy_eggs,g,,48,11,0.7,0.2,500,butelka 500 g,false
+feta-light,Feta light,dairy_eggs,g,,170,17,1,11,200,opak. 200 g,false
+jajka-bez-skorupki,Jajka (bez skorupki),dairy_eggs,g,,140,12.5,0.7,9.7,55,szt. (L ~55 g),false
+jogurt-grecki-0,Jogurt grecki 0%,dairy_eggs,g,,57,10,4,0,400,kubek 400 g,false
+jogurt-grecki-10,Jogurt grecki 10%,dairy_eggs,g,,125,3.8,4,10.5,400,kubek 400 g,false
+maslo,Masło,dairy_eggs,g,,740,0.7,0.7,82,200,kostka 200 g,false
+mleko-2,Mleko 2%,dairy_eggs,ml,,50,3.3,4.8,2,1000,karton 1 l,false
+mozzarella-light-tarta,Mozzarella light (tarta),dairy_eggs,g,,165,19,1.5,9,125,opak. 125 g,false
+ser-topiony-w-plastrach-hochland-tost,Ser topiony w plastrach Hochland Tost,dairy_eggs,g,,270,17,5.5,20,138,opak. 138 g (8 plastrów ~17 g),false
+ser-zolty-light,Ser żółty light,dairy_eggs,g,,290,31,0,18,150,opak. 150 g,false
+serek-wiejski-light,Serek wiejski light,dairy_eggs,g,,80,12,2,2.5,200,kubek 200 g,false
+skyr-naturalny,Skyr naturalny,dairy_eggs,g,,63,11,4,0.2,450,kubek 450 g,false
+twarog-chudy,Twaróg chudy,dairy_eggs,g,,90,18,3.5,0.5,250,kostka 250 g,false
+smietanka-30,Śmietanka 30%,dairy_eggs,g,,292,2.4,3,30,200,kubek 200 ml,false
+chleb-pelnoziarnisty-zytni,Chleb pełnoziarnisty / żytni,bakery,g,,240,8.5,43,3,500,bochenek ~500 g,false
+chleb-tostowy-pszenny,Chleb tostowy pszenny,bakery,g,,265,8,49,3.5,500,opak. ~500 g (kromka ~25 g),false
+tortilla-pszenna-25-cm,Tortilla pszenna 25 cm,bakery,g,,300,8.5,50,7,62,szt. (~62 g),false
+awokado,Awokado,produce,g,,160,2,2,15,140,szt. (~140 g miąższu),false
+banan,Banan,produce,g,,95,1.1,21,0.3,120,szt. (~120 g bez skórki),false
+cebula,Cebula,produce,g,,40,1.1,9,0.1,100,szt. (~100 g),false
+cukinia,Cukinia,produce,g,,17,1.2,3,0.3,300,szt. (~300 g),false
+imbir-swiezy,Imbir świeży,produce,g,,80,1.8,18,0.8,100,kawałek ~100 g,false
+papryka,Papryka,produce,g,,30,1,6,0.3,180,szt. (~180 g),false
+pomidor,Pomidor,produce,g,,18,0.9,3.5,0.2,120,szt. (~120 g),false
+salata-mix-salat,Sałata / mix sałat,produce,g,,15,1.3,2,0.2,125,opak. ~125 g,false
+szalotka,Szalotka,produce,g,,72,2.5,17,0.1,40,szt. (~40 g),false
+ziemniaki,Ziemniaki,produce,g,,77,2,17,0.1,2000,siatka 2 kg,false
+borowki-maliny-mrozone,Borówki / maliny mrożone,frozen,g,,50,0.8,10,0.3,300,opak. 300 g,false
+brokul-mrozony,Brokuł mrożony,frozen,g,,30,3,4,0.4,450,opak. 450 g,false
+krewetki-mrozone-surowe-obrane,"Krewetki mrożone (surowe, obrane)",frozen,g,,70,16,0.5,0.8,400,opak. ~400 g,false
+szpinak-mrozony-baby,Szpinak mrożony / baby,frozen,g,,25,3,1.5,0.4,450,opak. 450 g,false
+truskawki-mrozone,Truskawki mrożone,frozen,g,,32,0.7,6,0.3,450,opak. 450 g,false
+warzywa-na-patelnie-mrozone,Warzywa na patelnię (mrożone),frozen,g,,40,2,6,0.5,450,opak. 450 g,false
+ciecierzyca-puszka-odsaczona,"Ciecierzyca (puszka, odsączona)",dry_canned,g,,120,7,15,2.5,240,puszka (240 g netto),false
+fasola-czerwona-puszka-odsaczona,"Fasola czerwona (puszka, odsączona)",dry_canned,g,,100,7,14,0.5,240,puszka (240 g netto),false
+krem-kfd-delicates-coconut-and-milk,Krem KFD Delicates Coconut & Milk,dry_canned,g,,604,7.6,40,47,250,słoik,false
+kukurydza-puszka-odsaczona,"Kukurydza (puszka, odsączona)",dry_canned,g,,80,2.8,15,1.2,285,puszka (285 g netto),false
+makaron-pszenny-suchy,Makaron pszenny (suchy),dry_canned,g,,355,12.5,71,1.5,500,opak. 500 g,false
+maslo-orzechowe,Masło orzechowe,dry_canned,g,,600,25,15,50,350,słoik ~350 g,false
+miod,Miód,dry_canned,g,,330,0.3,82,0,400,słoik 400 g,true
+mleczko-kokosowe-light,Mleczko kokosowe light,dry_canned,ml,,75,0.8,2,7.5,400,puszka 400 ml,false
+maka-pszenna,Mąka pszenna,dry_canned,g,,345,10,72,1.2,1000,opak. 1 kg,false
+odzywka-bialkowa-wpc,Odżywka białkowa (WPC),dry_canned,g,,390,75,8,6,900,opak. ~900 g,false
+oliwa-olej,Oliwa / olej,dry_canned,g,,884,0,0,100,500,butelka 500 ml,true
+passata-pomidorowa,Passata pomidorowa,dry_canned,g,,30,1.3,5,0.2,500,butelka 500 g,false
+pomidory-krojone-puszka,Pomidory krojone (puszka),dry_canned,g,,22,1.1,3.5,0.2,400,puszka 400 g,false
+platki-kukurydziane-bez-cukru,Płatki kukurydziane (bez cukru),dry_canned,g,,375,7,84,1,250,opak. 250 g,false
+platki-owsiane,Płatki owsiane,dry_canned,g,,375,13,60,7,500,opak. 500 g,false
+ryz-bialy-basmati-suchy,Ryż biały / basmati (suchy),dry_canned,g,,350,7,78,0.6,1000,opak. 1 kg,false
+tunczyk-w-sosie-wlasnym-odsaczony,Tuńczyk w sosie własnym (odsączony),dry_canned,g,,100,23,0,1,120,puszka (120 g netto),false
+wafle-ryzowe,Wafle ryżowe,dry_canned,g,,387,8,80,3,130,opak. ~130 g (wafel ~10 g),false
+ketchup,Ketchup,sauces_spices,g,,100,1.5,23,0.2,500,butelka,true
+pasta-curry-czerwona,Pasta curry czerwona,sauces_spices,g,,120,2,12,7,100,słoik ~100 g,true
+salsa-pomidorowa-sloik,Salsa pomidorowa (słoik),sauces_spices,g,,35,1,7,0.2,300,słoik ~300 g,false
+sos-hot-chili-kania,Sos hot chili Kania,sauces_spices,g,,110,1,25,0.3,300,butelka,true
+sos-sojowy,Sos sojowy,sauces_spices,g,,55,8,5,0.1,150,butelka 150 ml,true
+sos-slodkie-chili,Sos słodkie chili,sauces_spices,g,,230,0.5,55,0.3,300,butelka,true
+sos-zero-kcal-np-kfd,Sos zero kcal (np. KFD),sauces_spices,g,,10,0,1,0,350,butelka,true
+sriracha,Sriracha,sauces_spices,g,,100,2,20,1,435,butelka,true

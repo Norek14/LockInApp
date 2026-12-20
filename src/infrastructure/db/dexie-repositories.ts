@@ -1,8 +1,18 @@
+import Dexie from 'dexie';
 import type { Repositories, UnitOfWork } from '../../application/ports';
 import type { SettingKey, Settings } from '../../domain/model';
 import type { LockInDb } from './lockin-db';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
+/** Operacje bulk zgłaszają BulkError; port obiecuje ConstraintError jak pojedynczy zapis. */
+function unwrapBulkError(error: unknown): never {
+  if (error instanceof Dexie.BulkError) {
+    const [first] = Object.values(error.failuresByPos);
+    throw first ?? error;
+  }
+  throw error;
+}
+
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWork: UnitOfWork } {
@@ -21,6 +31,12 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       save: async (product) => {
         await db.products.put(product);
       },
+      saveMany: (products) =>
+        db
+          .transaction('rw', db.products, async () => {
+            await db.products.bulkPut([...products]);
+          })
+          .catch(unwrapBulkError),
     },
 
     recipes: {
@@ -33,12 +49,28 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       save: async (recipe) => {
         await db.recipes.put(recipe);
       },
+      saveMany: (recipes) =>
+        db
+          .transaction('rw', db.recipes, async () => {
+            await db.recipes.bulkPut([...recipes]);
+          })
+          .catch(unwrapBulkError),
       getIngredients: (recipeId) => db.recipeIngredients.where({ recipeId }).toArray(),
       replaceIngredients: (recipeId, ingredients) =>
         db.transaction('rw', db.recipeIngredients, async () => {
           await db.recipeIngredients.where({ recipeId }).delete();
           for (const ingredient of ingredients) await db.recipeIngredients.add(ingredient);
         }),
+      replaceIngredientsOfRecipes: (byRecipe) =>
+        db
+          .transaction('rw', db.recipeIngredients, async () => {
+            await db.recipeIngredients
+              .where('recipeId')
+              .anyOf([...byRecipe.keys()])
+              .delete();
+            await db.recipeIngredients.bulkAdd([...byRecipe.values()].flat());
+          })
+          .catch(unwrapBulkError),
     },
 
     pantryStock: {

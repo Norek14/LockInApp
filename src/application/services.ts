@@ -1,6 +1,7 @@
 import type {
   AppEnvironment,
   Clock,
+  CsvParser,
   IdGenerator,
   Repositories,
   StoragePersistence,
@@ -14,4 +15,5 @@ export interface AppServices extends Repositories {
   readonly clock: Clock;
   readonly storage: StoragePersistence;
   readonly environment: AppEnvironment;
+  readonly csv: CsvParser;
 }

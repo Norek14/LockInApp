@@ -1,0 +1,34 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const FIXTURES = ['products.csv', 'recipes.csv', 'recipe_ingredients.csv'].map(
+  (name) => `tests/fixtures/${name}`,
+);
+
+async function openImport(page: Page) {
+  await page.goto('./#/wiecej');
+  await page.getByRole('link', { name: 'Import z arkusza' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Import z arkusza');
+  await page.getByLabel('Wybierz pliki CSV').setInputFiles(FIXTURES);
+}
+
+test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openImport(page);
+
+  await expect(page.getByTestId('count-Produkty-new')).toHaveText('68');
+  await expect(page.getByTestId('count-Przepisy-new')).toHaveText('41');
+  await expect(page.getByText('Ostrzeżenia (4) – import jest możliwy')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Importuj' }).click();
+  // IndexedDB w WebKit z Playwright na Windows: ~15 ms na zapis (300 zapisów ≈ 4,6 s), na iOS dużo szybciej.
+  await expect(page.getByText('Zaimportowano. Produkty: 68 nowe. Przepisy: 41 nowe.')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page).toHaveURL(/#\/wiecej$/);
+
+  await openImport(page);
+  await expect(page.getByTestId('count-Produkty-unchanged')).toHaveText('68');
+  await expect(page.getByTestId('count-Przepisy-unchanged')).toHaveText('41');
+  await expect(page.getByRole('button', { name: 'Brak zmian' })).toBeDisabled();
+});

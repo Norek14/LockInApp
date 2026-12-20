@@ -69,9 +69,95 @@ export function describeRepositoryContract(
         await repos.products.save(aProduct({ slug: 'mleko' }));
         await rejectsWithConstraint(repos.products.save(aProduct({ slug: 'mleko' })));
       });
+
+      it('saveMany: upsert wielu rekordów', async () => {
+        const existing = aProduct({ slug: 'mleko' });
+        await repos.products.save(existing);
+        await repos.products.saveMany([
+          { ...existing, name: 'Mleko 2%' },
+          aProduct({ slug: 'skyr' }),
+        ]);
+
+        expect((await repos.products.getBySlug('mleko'))?.name).toBe('Mleko 2%');
+        expect(await repos.products.list()).toHaveLength(2);
+      });
+
+      it('saveMany: duplikat slug odrzuca całą partię', async () => {
+        await repos.products.save(aProduct({ slug: 'mleko' }));
+
+        await rejectsWithConstraint(
+          repos.products.saveMany([aProduct({ slug: 'skyr' }), aProduct({ slug: 'mleko' })]),
+        );
+        await rejectsWithConstraint(
+          repos.products.saveMany([aProduct({ slug: 'jajka' }), aProduct({ slug: 'jajka' })]),
+        );
+        expect((await repos.products.list()).map((p) => p.slug)).toEqual(['mleko']);
+      });
     });
 
     describe('recipes', () => {
+      it('saveMany: upsert wielu przepisów, duplikat slug odrzuca partię', async () => {
+        await repos.recipes.saveMany([aRecipe({ slug: 'a' }), aRecipe({ slug: 'b' })]);
+        expect(await repos.recipes.list()).toHaveLength(2);
+
+        await rejectsWithConstraint(
+          repos.recipes.saveMany([aRecipe({ slug: 'c' }), aRecipe({ slug: 'a' })]),
+        );
+        expect(await repos.recipes.getBySlug('c')).toBeUndefined();
+      });
+
+      it('replaceIngredientsOfRecipes zastępuje skład tylko wskazanych przepisów', async () => {
+        await repos.recipes.replaceIngredients('r1', [
+          anIngredient({ recipeId: 'r1', productId: 'a' }),
+        ]);
+        await repos.recipes.replaceIngredients('r2', [
+          anIngredient({ recipeId: 'r2', productId: 'a' }),
+        ]);
+        await repos.recipes.replaceIngredients('r3', [
+          anIngredient({ recipeId: 'r3', productId: 'a' }),
+        ]);
+
+        await repos.recipes.replaceIngredientsOfRecipes(
+          new Map([
+            [
+              'r1',
+              [
+                anIngredient({ recipeId: 'r1', productId: 'b' }),
+                anIngredient({ recipeId: 'r1', productId: 'c' }),
+              ],
+            ],
+            ['r2', []],
+          ]),
+        );
+
+        const productsOf = async (id: string) =>
+          (await repos.recipes.getIngredients(id)).map((i) => i.productId).sort();
+        expect(await productsOf('r1')).toEqual(['b', 'c']);
+        expect(await productsOf('r2')).toEqual([]);
+        expect(await productsOf('r3')).toEqual(['a']);
+      });
+
+      it('replaceIngredientsOfRecipes: duplikat pary odrzuca całość i zostawia poprzedni skład', async () => {
+        await repos.recipes.replaceIngredients('r1', [
+          anIngredient({ recipeId: 'r1', productId: 'a' }),
+        ]);
+
+        await rejectsWithConstraint(
+          repos.recipes.replaceIngredientsOfRecipes(
+            new Map([
+              [
+                'r1',
+                [
+                  anIngredient({ recipeId: 'r1', productId: 'b' }),
+                  anIngredient({ recipeId: 'r1', productId: 'b' }),
+                ],
+              ],
+            ]),
+          ),
+        );
+        expect((await repos.recipes.getIngredients('r1')).map((i) => i.productId)).toEqual(['a']);
+      });
+
       it('zapisuje przepis, pomija zarchiwizowane w list', async () => {
         const recipe = aRecipe({ slug: 'kurczak-ryz', fridgeDays: 3 });
         await repos.recipes.save(recipe);
