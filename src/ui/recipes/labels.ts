@@ -26,3 +26,9 @@ export const TIME_LIMITS = [15, 30] as const;
 
 export const formatNumber = (value: number) =>
   value.toLocaleString('pl', { maximumFractionDigits: 1 });
+
+/** 1 porcja, 2–4 porcje, 5–20 porcji (więcej porcji stepper nie pozwala). */
+export function servingsLabel(n: number): string {
+  if (n === 1) return '1 porcja';
+  return `${String(n)} ${n >= 2 && n <= 4 ? 'porcje' : 'porcji'}`;
+}

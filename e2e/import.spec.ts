@@ -54,4 +54,21 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await expect(page.getByRole('button', { name: 'Obiad' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Do mrożenia' }).click();
   await expect(recipes.getByRole('listitem')).toHaveCount(8);
+
+  // US-3.2: szczegóły przepisu ze skalowaniem porcji.
+  await recipes.getByRole('link', { name: /Butter chicken proteinowy/ }).click();
+  await expect(page.getByRole('heading', { name: 'Butter chicken proteinowy' })).toBeVisible();
+  const ingredients = page.getByRole('list', { name: 'Składniki' });
+  await expect(ingredients.getByRole('listitem')).toHaveCount(8);
+  await expect(
+    ingredients.getByRole('listitem').filter({ hasText: 'Pierś z kurczaka' }),
+  ).toContainText('250 g');
+  await page.getByRole('button', { name: 'Więcej porcji' }).click();
+  await page.getByRole('button', { name: 'Więcej porcji' }).click();
+  await expect(page.getByRole('group', { name: 'Liczba porcji' })).toContainText('3 porcje');
+  await expect(
+    ingredients.getByRole('listitem').filter({ hasText: 'Pierś z kurczaka' }),
+  ).toContainText('750 g');
+  await page.getByRole('link', { name: 'Wróć' }).click();
+  await expect(recipes.getByRole('listitem')).toHaveCount(8);
 });

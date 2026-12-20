@@ -4,6 +4,7 @@ import type {
   CsvParser,
   IdGenerator,
   Repositories,
+  ScreenWakeLock,
   StoragePersistence,
   UnitOfWork,
 } from './ports';
@@ -15,5 +16,6 @@ export interface AppServices extends Repositories {
   readonly clock: Clock;
   readonly storage: StoragePersistence;
   readonly environment: AppEnvironment;
+  readonly wakeLock: ScreenWakeLock;
   readonly csv: CsvParser;
 }

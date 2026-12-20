@@ -22,3 +22,13 @@ export interface AppEnvironment {
   /** Uruchomiona z ikony na ekranie początkowym (standalone), a nie w karcie przeglądarki. */
   isInstalledApp(): boolean;
 }
+
+/** Blokada wygaszania ekranu (Screen Wake Lock), np. podczas gotowania z przepisu. */
+export interface ScreenWakeLock {
+  isSupported(): boolean;
+  /**
+   * Trzyma ekran włączony (odnawia blokadę po powrocie do aplikacji) do wywołania zwróconej
+   * funkcji. Bez wsparcia lub przy odmowie przeglądarki — nic nie robi.
+   */
+  keepAwake(): () => void;
+}

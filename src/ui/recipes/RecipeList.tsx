@@ -1,6 +1,15 @@
-import { BookOpen, ChevronDown, Clock, Search, Snowflake, TriangleAlert, X } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Search,
+  Snowflake,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   RECIPE_CATEGORIES,
   RECIPE_TASTES,
@@ -23,6 +32,7 @@ import {
   TASTE_LABELS,
   TIME_LIMITS,
 } from './labels';
+import { backState, recipePath } from './paths';
 
 const oneOf =
   <T extends string>(values: readonly T[]) =>
@@ -41,6 +51,7 @@ const CATEGORY_ORDER = Object.keys(RECIPE_CATEGORY_LABELS) as RecipeCategory[];
 
 export function RecipeList({ summaries }: { readonly summaries: readonly RecipeSummary[] }) {
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const query = params.get('q') ?? '';
   const category = readCategory(params.get('posilek'));
   const taste = readTaste(params.get('smak'));
@@ -226,6 +237,7 @@ export function RecipeList({ summaries }: { readonly summaries: readonly RecipeS
               key={summary.recipe.id}
               summary={summary}
               showDensity={sort === 'protein_density'}
+              search={search}
             />
           ))}
         </ul>
@@ -237,47 +249,59 @@ export function RecipeList({ summaries }: { readonly summaries: readonly RecipeS
 function RecipeCard({
   summary,
   showDensity,
+  search,
 }: {
   readonly summary: RecipeSummary;
   readonly showDensity: boolean;
+  readonly search: string;
 }) {
   const { recipe, missingProducts } = summary;
   const macros = roundMacros(summary.macros);
   return (
-    <li className="flex flex-col gap-1 rounded-2xl bg-white px-4 py-3 shadow-sm dark:bg-neutral-900">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium">{recipe.name}</span>
-        <span className="flex shrink-0 items-center gap-1 text-sm text-neutral-500">
-          <Clock aria-hidden="true" className="size-4 self-center" />
-          {recipe.prepMinutes} min
-        </span>
-      </div>
-      <p className="text-sm text-neutral-700 tabular-nums dark:text-neutral-300">
-        <span className="font-semibold">{macros.kcal} kcal</span> · {formatNumber(macros.protein)} g
-        białka <span className="text-neutral-400">/ porcja</span>
-        {showDensity && (
-          <span className="text-emerald-700 dark:text-emerald-400">
-            {' '}
-            · {formatNumber(summary.proteinPer100Kcal)} g B / 100 kcal
-          </span>
-        )}
-      </p>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
-        <span>{RECIPE_CATEGORY_LABELS[recipe.category]}</span>
-        <span>{TASTE_LABELS[recipe.taste]}</span>
-        {recipe.freezable && (
-          <span className="flex items-center gap-1">
-            <Snowflake aria-hidden="true" className="size-3.5" />
-            Do mrożenia
-          </span>
-        )}
-        {missingProducts > 0 && (
-          <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
-            <TriangleAlert aria-hidden="true" className="size-3.5" />
-            Makro niepełne
-          </span>
-        )}
-      </p>
+    <li>
+      <Link
+        to={recipePath(recipe.id)}
+        state={backState(search)}
+        className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm active:bg-neutral-100 dark:bg-neutral-900 dark:active:bg-neutral-800"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-medium">{recipe.name}</span>
+            <span className="flex shrink-0 items-center gap-1 text-sm text-neutral-500">
+              <Clock aria-hidden="true" className="size-4 self-center" />
+              {recipe.prepMinutes} min
+            </span>
+          </div>
+          <p className="text-sm text-neutral-700 tabular-nums dark:text-neutral-300">
+            <span className="font-semibold">{macros.kcal} kcal</span> ·{' '}
+            {formatNumber(macros.protein)} g białka{' '}
+            <span className="text-neutral-400">/ porcja</span>
+            {showDensity && (
+              <span className="text-emerald-700 dark:text-emerald-400">
+                {' '}
+                · {formatNumber(summary.proteinPer100Kcal)} g B / 100 kcal
+              </span>
+            )}
+          </p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
+            <span>{RECIPE_CATEGORY_LABELS[recipe.category]}</span>
+            <span>{TASTE_LABELS[recipe.taste]}</span>
+            {recipe.freezable && (
+              <span className="flex items-center gap-1">
+                <Snowflake aria-hidden="true" className="size-3.5" />
+                Do mrożenia
+              </span>
+            )}
+            {missingProducts > 0 && (
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                <TriangleAlert aria-hidden="true" className="size-3.5" />
+                Makro niepełne
+              </span>
+            )}
+          </p>
+        </div>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
+      </Link>
     </li>
   );
 }

@@ -6,7 +6,11 @@ import { DEFAULT_PATH, tabs, type TabId } from './tabs';
 
 /** Ekrany zakładek + ekrany podrzędne (otwierane z zakładki, zakładka zostaje podświetlona). */
 export type ScreenMap = Readonly<
-  Record<TabId, ComponentType> & { import: ComponentType; productForm: ComponentType }
+  Record<TabId, ComponentType> & {
+    import: ComponentType;
+    productForm: ComponentType;
+    recipeDetails: ComponentType;
+  }
 >;
 
 /** Każdy ekran ma własny `errorElement`, więc błąd jednego ekranu nie wyłącza paska zakładek. */
@@ -28,6 +32,11 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.productForm />,
           errorElement: <ScreenError />,
         })),
+        {
+          path: '/przepisy/:id',
+          element: <screens.recipeDetails />,
+          errorElement: <ScreenError />,
+        },
         { path: '*', element: <Navigate to={DEFAULT_PATH} replace /> },
       ],
     },

@@ -14,6 +14,7 @@ export function createTestServices(overrides: Partial<AppServices> = {}): AppSer
       request: () => Promise.resolve('persistent'),
     },
     environment: { isInstalledApp: () => true },
+    wakeLock: { isSupported: () => false, keepAwake: () => () => undefined },
     csv: simpleCsvParser,
     ...overrides,
   };

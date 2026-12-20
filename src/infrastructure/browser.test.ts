@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserEnvironment, browserStoragePersistence } from './browser';
+import { browserEnvironment, browserStoragePersistence, browserWakeLock } from './browser';
 
 const stubStorage = (storage: Partial<StorageManager> | undefined) => {
   Object.defineProperty(navigator, 'storage', { value: storage, configurable: true });
@@ -59,5 +59,71 @@ describe('browserEnvironment', () => {
   it('karta przeglądarki to nie aplikacja zainstalowana', () => {
     stubDisplayMode(false);
     expect(browserEnvironment.isInstalledApp()).toBe(false);
+  });
+});
+
+describe('browserWakeLock', () => {
+  const setVisibility = (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function stubWakeLock(request: () => Promise<WakeLockSentinel>) {
+    const spy = vi.fn(request);
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: spy }, configurable: true });
+    return spy;
+  }
+  const aSentinel = () => {
+    const sentinel = { released: false, release: vi.fn(() => Promise.resolve()) };
+    sentinel.release.mockImplementation(() => {
+      sentinel.released = true;
+      return Promise.resolve();
+    });
+    return sentinel;
+  };
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock');
+    Reflect.deleteProperty(document, 'visibilityState');
+  });
+
+  it('bez Wake Lock API nic nie robi', () => {
+    expect(browserWakeLock.isSupported()).toBe(false);
+    expect(() => {
+      browserWakeLock.keepAwake()();
+    }).not.toThrow();
+  });
+
+  it('bierze blokadę, odnawia ją po powrocie do aplikacji i zwalnia', async () => {
+    const sentinels = [aSentinel(), aSentinel()];
+    let call = 0;
+    const request = stubWakeLock(() =>
+      Promise.resolve(sentinels[call++] as unknown as WakeLockSentinel),
+    );
+    expect(browserWakeLock.isSupported()).toBe(true);
+
+    const release = browserWakeLock.keepAwake();
+    await flush();
+    expect(request).toHaveBeenCalledWith('screen');
+
+    // Przeglądarka zwalnia blokadę w tle; po powrocie prosimy o nową.
+    if (sentinels[0]) sentinels[0].released = true;
+    setVisibility('visible');
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+
+    release();
+    expect(sentinels[1]?.release).toHaveBeenCalled();
+    setVisibility('visible');
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('odmowa przeglądarki nie jest błędem', async () => {
+    stubWakeLock(() => Promise.reject(new DOMException('odmowa', 'NotAllowedError')));
+    const release = browserWakeLock.keepAwake();
+    await flush();
+    release();
   });
 });
