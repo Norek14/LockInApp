@@ -56,6 +56,7 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
           })
           .catch(unwrapBulkError),
       getIngredients: (recipeId) => db.recipeIngredients.where({ recipeId }).toArray(),
+      listAllIngredients: () => db.recipeIngredients.toArray(),
       replaceIngredients: (recipeId, ingredients) =>
         db.transaction('rw', db.recipeIngredients, async () => {
           await db.recipeIngredients.where({ recipeId }).delete();

@@ -167,6 +167,22 @@ export function describeRepositoryContract(
         expect(await repos.recipes.list()).toEqual([recipe]);
       });
 
+      it('listAllIngredients zwraca składniki wszystkich przepisów', async () => {
+        expect(await repos.recipes.listAllIngredients()).toEqual([]);
+        await repos.recipes.replaceIngredients('r1', [
+          anIngredient({ recipeId: 'r1', productId: 'a' }),
+          anIngredient({ recipeId: 'r1', productId: 'b' }),
+        ]);
+        await repos.recipes.replaceIngredients('r2', [
+          anIngredient({ recipeId: 'r2', productId: 'a' }),
+        ]);
+
+        const pairs = (await repos.recipes.listAllIngredients())
+          .map((i) => `${i.recipeId}:${i.productId}`)
+          .sort();
+        expect(pairs).toEqual(['r1:a', 'r1:b', 'r2:a']);
+      });
+
       it('replaceIngredients zastępuje cały skład', async () => {
         const recipeId = 'r1';
         await repos.recipes.replaceIngredients(recipeId, [

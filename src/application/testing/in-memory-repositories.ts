@@ -109,6 +109,7 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
         }),
       getIngredients: (recipeId) =>
         Promise.resolve(t.recipeIngredients.filter((i) => i.recipeId === recipeId)),
+      listAllIngredients: () => Promise.resolve(t.recipeIngredients.filter()),
       replaceIngredients: (recipeId, ingredients) =>
         write(() => {
           t.recipeIngredients.atomically(() => {

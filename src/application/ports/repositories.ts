@@ -41,6 +41,8 @@ export interface RecipeRepository {
   /** Upsert wielu rekordów atomowo (wszystkie albo żaden). */
   saveMany(recipes: readonly Recipe[]): Promise<void>;
   getIngredients(recipeId: Id): Promise<RecipeIngredient[]>;
+  /** Składniki wszystkich przepisów (jedno zapytanie dla listy przepisów). */
+  listAllIngredients(): Promise<RecipeIngredient[]>;
   /** Zastępuje cały skład przepisu. */
   replaceIngredients(recipeId: Id, ingredients: readonly RecipeIngredient[]): Promise<void>;
   /** Zastępuje skład wielu przepisów naraz, atomowo. */

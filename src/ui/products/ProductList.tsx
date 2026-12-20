@@ -1,8 +1,9 @@
 import { ChevronRight, PackageOpen, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { PRODUCT_CATEGORIES, type Product, type ProductCategory } from '../../domain/model';
 import { filterProducts } from '../../domain/product-search';
+import { Chip, ChipBar } from '../components/Chip';
 import { CATEGORY_LABELS, formatMacros, UNIT_LABELS } from './labels';
 import { backState, NEW_PRODUCT_PATH, productPath } from './paths';
 
@@ -100,11 +101,7 @@ export function ProductList({ products }: { readonly products: readonly Product[
         )}
       </div>
 
-      <div
-        role="group"
-        aria-label="Dział"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
-      >
+      <ChipBar label="Dział">
         <Chip
           label="Wszystkie"
           count={products.length}
@@ -124,7 +121,7 @@ export function ProductList({ products }: { readonly products: readonly Product[
             }}
           />
         ))}
-      </div>
+      </ChipBar>
 
       {visible.length === 0 ? (
         <p className="py-8 text-center text-neutral-600 dark:text-neutral-400">
@@ -172,42 +169,5 @@ export function ProductList({ products }: { readonly products: readonly Product[
         {visible.length} z {products.length}
       </p>
     </div>
-  );
-}
-
-function Chip({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  readonly label: string;
-  readonly count: number;
-  readonly active: boolean;
-  readonly onClick: () => void;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-  // Aktywny dział (np. z adresu) ma być widoczny, nawet gdy chip jest daleko na przewijanym pasku.
-  useEffect(() => {
-    const chip = ref.current;
-    if (active && chip && 'scrollIntoView' in chip) {
-      chip.scrollIntoView({ inline: 'center', block: 'nearest' });
-    }
-  }, [active]);
-  return (
-    <button
-      ref={ref}
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium whitespace-nowrap ${
-        active
-          ? 'border-emerald-600 bg-emerald-600 text-white'
-          : 'border-neutral-300 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300'
-      }`}
-    >
-      {label}
-      <span className={active ? 'text-emerald-100' : 'text-neutral-400'}>{count}</span>
-    </button>
   );
 }

@@ -42,4 +42,16 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await expect(page.getByRole('searchbox', { name: 'Szukaj produktu' })).toHaveValue('');
   await page.getByRole('button', { name: /^Nabiał i jajka/ }).click();
   await expect(list.getByRole('listitem')).toHaveCount(14);
+
+  // US-3.1: lista przepisów z makro liczonym z zaimportowanych produktów.
+  await page.getByRole('link', { name: 'Przepisy' }).click();
+  const recipes = page.getByRole('list', { name: 'Przepisy' });
+  await expect(recipes.getByRole('listitem')).toHaveCount(41);
+  await page.getByLabel('Sortuj').selectOption({ label: 'Białko na 100 kcal' });
+  await expect(recipes.getByRole('listitem').first()).toContainText('Serek wiejski (opakowanie)');
+  await expect(recipes.getByRole('listitem').first()).toContainText('160 kcal · 24 g białka');
+  await page.getByRole('button', { name: 'Obiad' }).click();
+  await expect(page.getByRole('button', { name: 'Obiad' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Do mrożenia' }).click();
+  await expect(recipes.getByRole('listitem')).toHaveCount(8);
 });
