@@ -1,9 +1,10 @@
-import { PackageOpen, Search, X } from 'lucide-react';
+import { ChevronRight, PackageOpen, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { PRODUCT_CATEGORIES, type Product, type ProductCategory } from '../../domain/model';
 import { filterProducts } from '../../domain/product-search';
 import { CATEGORY_LABELS, formatMacros, UNIT_LABELS } from './labels';
+import { backState, NEW_PRODUCT_PATH, productPath } from './paths';
 
 const isCategory = (value: string | null): value is ProductCategory =>
   value !== null && (PRODUCT_CATEGORIES as readonly string[]).includes(value);
@@ -14,6 +15,7 @@ const CHIP_ORDER = Object.keys(CATEGORY_LABELS) as ProductCategory[];
 export function ProductList({ products }: { readonly products: readonly Product[] }) {
   // Stan w adresie: przetrwa przejście do szczegółów produktu i powrót.
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const query = params.get('q') ?? '';
   const categoryParam = params.get('dzial');
   const category = isCategory(categoryParam) ? categoryParam : undefined;
@@ -46,13 +48,20 @@ export function ProductList({ products }: { readonly products: readonly Product[
         <PackageOpen aria-hidden="true" className="size-12 text-neutral-400" />
         <p className="font-semibold">Brak produktów</p>
         <p className="max-w-xs text-sm text-neutral-600 dark:text-neutral-400">
-          Zaimportuj katalog z arkusza, żeby zacząć.
+          Zaimportuj katalog z arkusza albo dodaj pierwszy produkt ręcznie.
         </p>
         <Link
           to="/wiecej/import"
           className="flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 font-semibold text-white active:bg-emerald-700"
         >
           Import z arkusza
+        </Link>
+        <Link
+          to={NEW_PRODUCT_PATH}
+          state={backState(search)}
+          className="flex min-h-11 items-center px-5 font-semibold text-emerald-700 dark:text-emerald-400"
+        >
+          Dodaj produkt
         </Link>
       </div>
     );
@@ -127,23 +136,34 @@ export function ProductList({ products }: { readonly products: readonly Product[
           className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
         >
           {visible.map((p) => (
-            <li key={p.id} className="flex min-h-14 flex-col justify-center px-4 py-2.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-medium">{p.name}</span>
-                {p.packageLabel !== undefined && (
-                  <span className="shrink-0 text-xs text-neutral-500">{p.packageLabel}</span>
-                )}
-              </div>
-              <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
-                {formatMacros(p)}{' '}
-                <span className="text-neutral-400">/ 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}</span>
-                {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
-                  <span className="text-neutral-400">
-                    {' '}
-                    · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
+            <li key={p.id}>
+              <Link
+                to={productPath(p.id)}
+                state={backState(search)}
+                className="flex min-h-14 items-center gap-2 px-4 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-800"
+              >
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{p.name}</span>
+                    {p.packageLabel !== undefined && (
+                      <span className="shrink-0 text-xs text-neutral-500">{p.packageLabel}</span>
+                    )}
+                  </div>
+                  <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
+                    {formatMacros(p)}{' '}
+                    <span className="text-neutral-400">
+                      / 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}
+                    </span>
+                    {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
+                      <span className="text-neutral-400">
+                        {' '}
+                        · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
+                </div>
+                <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
+              </Link>
             </li>
           ))}
         </ul>

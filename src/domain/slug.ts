@@ -30,3 +30,16 @@ export function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/**
+ * Pierwszy wolny slug: `base`, `base-2`, `base-3`… Bazę przycina tak, by z sufiksem
+ * zmieścić się w SLUG_MAX_LENGTH.
+ */
+export function uniqueSlug(base: string, isTaken: (slug: string) => boolean): string {
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? '' : `-${String(n)}`;
+    const head = base.slice(0, SLUG_MAX_LENGTH - suffix.length).replace(/-+$/, '');
+    const candidate = head + suffix;
+    if (!isTaken(candidate)) return candidate;
+  }
+}

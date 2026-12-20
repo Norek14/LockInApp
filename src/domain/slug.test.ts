@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidSlug, slugify } from './slug';
+import { isValidSlug, slugify, uniqueSlug } from './slug';
 
 describe('slugify', () => {
   it.each([
@@ -25,4 +25,22 @@ describe('isValidSlug', () => {
       expect(isValidSlug(slug)).toBe(false);
     },
   );
+});
+
+describe('uniqueSlug', () => {
+  it('zwraca bazę, gdy jest wolna', () => {
+    expect(uniqueSlug('skyr', () => false)).toBe('skyr');
+  });
+
+  it('dopisuje kolejny wolny numer', () => {
+    const taken = new Set(['skyr', 'skyr-2']);
+    expect(uniqueSlug('skyr', (s) => taken.has(s))).toBe('skyr-3');
+  });
+
+  it('przycina długą bazę, żeby z sufiksem zmieścić się w limicie', () => {
+    const base = `${'a'.repeat(78)}-b`;
+    const result = uniqueSlug(base, (s) => s === base);
+    expect(result).toBe(`${'a'.repeat(78)}-2`);
+    expect(isValidSlug(result)).toBe(true);
+  });
 });

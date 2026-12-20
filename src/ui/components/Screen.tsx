@@ -6,10 +6,12 @@ interface ScreenProps {
   readonly title: string;
   /** Ścieżka przycisku „Wróć” w nagłówku (ekrany podrzędne). */
   readonly backTo?: string;
+  /** Akcja po prawej stronie nagłówka (np. „Dodaj”). */
+  readonly action?: ReactNode;
   readonly children?: ReactNode;
 }
 
-export function Screen({ title, backTo, children }: ScreenProps) {
+export function Screen({ title, backTo, action, children }: ScreenProps) {
   return (
     <div className="mx-auto flex max-w-xl flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-neutral-200 bg-neutral-50/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
@@ -22,7 +24,8 @@ export function Screen({ title, backTo, children }: ScreenProps) {
             <ChevronLeft aria-hidden="true" className="size-7" />
           </Link>
         )}
-        <h1 className="py-3 text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="flex-1 py-3 text-2xl font-bold tracking-tight">{title}</h1>
+        {action}
       </header>
       <div className="px-4 py-4">{children}</div>
     </div>

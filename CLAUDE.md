@@ -24,6 +24,8 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - `infrastructure`: Dexie (schemat, migracje, repozytoria), import/eksport plików.
 - `ui`: ekrany, komponenty, hooki `useLiveQuery`. Serwisy z `useServices()`, błędy domenowe przez
   `useToast().showError`. Zakładki w `ui/navigation/tabs.ts`; każdy ekran ma własny `errorElement`.
+- Formularze: react-hook-form + `zodResolver`; schemat Zod w `application` (pola tekstowe, przecinek
+  dziesiętny), ten sam waliduje use case (np. `products/product-form.ts` + `saveProduct`).
 - `app`: kompozycja zależności, routing, PWA.
 - Importy „w górę” blokuje ESLint (`no-restricted-imports` w `eslint.config.js`). Nie obchodź reguły.
 

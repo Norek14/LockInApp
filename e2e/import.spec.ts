@@ -39,6 +39,7 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await page.getByRole('searchbox', { name: 'Szukaj produktu' }).fill('SKYR');
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Wyczyść wyszukiwanie' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Szukaj produktu' })).toHaveValue('');
   await page.getByRole('button', { name: /^Nabiał i jajka/ }).click();
   await expect(list.getByRole('listitem')).toHaveCount(14);
 });

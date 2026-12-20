@@ -1,5 +1,6 @@
 import { ImportScreen } from '../import/ImportScreen';
 import type { ScreenMap } from '../navigation/routes';
+import { ProductFormScreen } from '../products/ProductFormScreen';
 import { MoreScreen } from './MoreScreen';
 import { PantryScreen } from './PantryScreen';
 import { PlanScreen } from './PlanScreen';
@@ -13,4 +14,5 @@ export const defaultScreens: ScreenMap = {
   shopping: ShoppingScreen,
   more: MoreScreen,
   import: ImportScreen,
+  productForm: ProductFormScreen,
 };
