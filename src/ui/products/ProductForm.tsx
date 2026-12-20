@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown, TriangleAlert } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import {
   productFormSchema,
@@ -10,6 +9,7 @@ import {
 } from '../../application/products/product-form';
 import { kcalDeviation } from '../../domain/macros';
 import { BASE_UNITS } from '../../domain/model';
+import { Field } from '../components/Field';
 import { CATEGORY_LABELS, UNIT_LABELS } from './labels';
 
 /** Próg miękkiego ostrzeżenia: kcal z etykiety vs 4·B + 4·W + 9·T. */
@@ -170,42 +170,6 @@ export function ProductForm({ defaultValues, onSubmit }: ProductFormProps) {
         Zapisz
       </button>
     </form>
-  );
-}
-
-interface FieldControlProps {
-  readonly id: string;
-  readonly 'aria-invalid': boolean;
-  readonly 'aria-describedby'?: string;
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  readonly label: string;
-  readonly error: string | undefined;
-  readonly children: (props: FieldControlProps) => ReactNode;
-}) {
-  const id = useId();
-  const errorId = `${id}-error`;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      {children({
-        id,
-        'aria-invalid': error !== undefined,
-        ...(error !== undefined && { 'aria-describedby': errorId }),
-      })}
-      {error !== undefined && (
-        <p id={errorId} className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 

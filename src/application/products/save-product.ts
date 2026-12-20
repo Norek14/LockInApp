@@ -1,8 +1,8 @@
 import type { Id, Product } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
 import { err, ok, type Result } from '../../domain/shared/result';
-import { slugify, uniqueSlug } from '../../domain/slug';
 import type { AppServices } from '../services';
+import { freeSlug } from '../shared/free-slug';
 import { productFormSchema, type ProductFormValues } from './product-form';
 
 export interface SaveProductCommand {
@@ -31,14 +31,9 @@ export async function saveProduct(
   return unitOfWork.run(async () => {
     let identity: Pick<Product, 'id' | 'slug' | 'archivedAt'>;
     if (command.id === undefined) {
-      const base = slugify(input.name);
-      const taken = new Set<string>();
-      // Sprawdzamy kolejnych kandydatów (`base`, `base-2`…), aż trafimy na wolny slug.
-      let slug = base;
-      while ((await products.getBySlug(slug)) !== undefined) {
-        taken.add(slug);
-        slug = uniqueSlug(base, (candidate) => taken.has(candidate));
-      }
+      const slug = await freeSlug(input.name, async (candidate) =>
+        Boolean(await products.getBySlug(candidate)),
+      );
       identity = { id: ids.next(), slug };
     } else {
       const existing = await products.getById(command.id);

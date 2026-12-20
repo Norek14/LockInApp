@@ -1,4 +1,13 @@
-import { Clock, Minus, Plus, Refrigerator, Snowflake, Sun, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  Minus,
+  Pencil,
+  Plus,
+  Refrigerator,
+  Snowflake,
+  Sun,
+  TriangleAlert,
+} from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { ZERO_MACROS, type Macros } from '../../domain/macros';
 import type { Product } from '../../domain/model';
@@ -14,7 +23,7 @@ import {
 import { Screen } from '../components/Screen';
 import { UNIT_LABELS } from '../products/labels';
 import { formatNumber, RECIPE_CATEGORY_LABELS, servingsLabel, TASTE_LABELS } from './labels';
-import { readBack } from './paths';
+import { editRecipePath, readBack } from './paths';
 import { useKeepScreenOn } from './useKeepScreenOn';
 import { useRecipeDetails, type RecipeDetailsData } from './useRecipeDetails';
 
@@ -44,7 +53,21 @@ export function RecipeDetailsScreen() {
     );
   }
   return (
-    <Screen title={data.recipe.name} backTo={back}>
+    <Screen
+      title={data.recipe.name}
+      backTo={back}
+      action={
+        <Link
+          to={editRecipePath(data.recipe.id)}
+          // Formularz wraca do szczegółów, a te dalej do przefiltrowanej listy.
+          state={{ back }}
+          aria-label="Edytuj przepis"
+          className="-mr-2 flex size-11 shrink-0 items-center justify-center text-emerald-700 dark:text-emerald-400"
+        >
+          <Pencil aria-hidden="true" className="size-6" />
+        </Link>
+      }
+    >
       <RecipeDetails data={data} />
     </Screen>
   );
