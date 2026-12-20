@@ -10,6 +10,8 @@ export interface MacroTargets {
 /** Typowana mapa ustawień: klucz → typ wartości. */
 export interface Settings {
   readonly macroTargets: MacroTargets;
+  /** Ile posiłków dziennie (porcji z planu) — do podpowiedzi o brakujących posiłkach. */
+  readonly mealsPerDay: number;
   readonly lastBackupAt: Timestamp;
   readonly importVersion: string;
 }

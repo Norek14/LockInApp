@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { MAX_PLAN_PORTIONS, setPlanItemPortions } from '../../application/plan/week-plan';
 import type { IsoDate, RecipeCategory } from '../../domain/model';
+import { weekMacros } from '../../domain/plan-balance';
 import { roundMacros } from '../../domain/recipe-summary';
 import { plural, portionsText } from '../../domain/shared/plural';
 import { addWeeks, isIsoDate, mondayOf, weekStart } from '../../domain/week';
 import { Screen } from '../components/Screen';
 import { Stepper } from '../components/Stepper';
 import { formatWeekRange } from '../plan/format';
+import { MacroBalanceCard } from '../plan/MacroBalanceCard';
+import { usePlanTargets } from '../plan/usePlanTargets';
 import { RecipePicker } from '../plan/RecipePicker';
 import { useWeekPlan, type PlanEntry, type WeekPlanView } from '../plan/useWeekPlan';
 import { formatNumber, RECIPE_CATEGORY_LABELS } from '../recipes/labels';
@@ -106,6 +109,12 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
   };
 
   const planned = new Set(entries.map((entry) => entry.item.recipeId));
+  const { targets, mealsPerDay } = usePlanTargets();
+  const week = weekMacros(
+    entries.flatMap(({ item, summary }) =>
+      summary ? [{ macros: summary.macros, portions: item.portions }] : [],
+    ),
+  );
   const totalPortions = entries.reduce((sum, entry) => sum + entry.item.portions, 0);
   const groups = CATEGORY_ORDER.map((category) => ({
     category,
@@ -145,6 +154,12 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
             {entries.length} {plural(entries.length, 'przepis', 'przepisy', 'przepisów')} ·{' '}
             {portionsText(totalPortions)}
           </p>
+          <MacroBalanceCard
+            daily={week.daily}
+            portions={totalPortions}
+            targets={targets}
+            mealsPerDay={mealsPerDay}
+          />
           {groups.map(({ category, entries: groupEntries }) => (
             <section key={category} aria-label={RECIPE_CATEGORY_LABELS[category]}>
               <h2 className="mb-2 text-sm font-semibold tracking-wide text-neutral-500 uppercase">

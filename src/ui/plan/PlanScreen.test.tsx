@@ -86,7 +86,7 @@ describe('PlanScreen', () => {
     await screen.findByRole('listitem', { name: 'Owsianka' });
 
     const sections = screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'));
-    expect(sections).toEqual(['Śniadanie', 'Obiad']);
+    expect(sections).toEqual(['Bilans makro', 'Śniadanie', 'Obiad']);
 
     await addRecipe(user, 'Butter chicken');
     expect(
@@ -143,5 +143,54 @@ describe('PlanScreen', () => {
     await user.click(screen.getByRole('link', { name: 'Wróć' }));
     expect(await screen.findByText('28 grudnia 2026 – 3 stycznia 2027')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/plan');
+  });
+
+  it('pokazuje średnie dzienne makro względem domyślnego celu i brakujące posiłki', async () => {
+    const { services } = await renderPlan();
+    const plan = await services.weekPlans.getByWeekStart('2026-12-21');
+    // Butter chicken: 220 kcal, 46 g B, 0 g W, 3 g T na porcję × 14 porcji = 3080 kcal → 440/dzień.
+    await services.weekPlans.saveItem({
+      id: 'item',
+      weekPlanId: plan?.id ?? '',
+      recipeId: 'butter',
+      portions: 14,
+      portionsDone: 0,
+    });
+
+    const balance = await screen.findByRole('region', { name: 'Bilans makro' });
+    const kcal = within(balance).getByRole('listitem', { name: 'Kalorie' });
+    expect(kcal).toHaveTextContent('440 / 2500 kcal−2060');
+    expect(within(kcal).getByRole('meter')).toHaveAttribute('aria-valuenow', '440');
+    expect(within(balance).getByRole('listitem', { name: 'Białko' })).toHaveTextContent(
+      '92 / 190 g−98',
+    );
+    expect(within(balance).getByRole('listitem', { name: 'Węglowodany' })).toHaveTextContent(
+      '0 / 278 g',
+    );
+    expect(balance).toHaveTextContent('Brakuje ok. 14 posiłków do pełnego tygodnia (4 dziennie).');
+  });
+
+  it('używa celów z ustawień i nie podpowiada przy pełnym tygodniu', async () => {
+    const { services } = await renderPlan();
+    await services.settings.set('macroTargets', { kcal: 440, protein: 100, carbs: 50, fat: 3 });
+    await services.settings.set('mealsPerDay', 2);
+    const plan = await services.weekPlans.getByWeekStart('2026-12-21');
+    await services.weekPlans.saveItem({
+      id: 'item',
+      weekPlanId: plan?.id ?? '',
+      recipeId: 'butter',
+      portions: 14,
+      portionsDone: 0,
+    });
+
+    const balance = await screen.findByRole('region', { name: 'Bilans makro' });
+    await waitFor(() => {
+      expect(within(balance).getByRole('listitem', { name: 'Kalorie' })).toHaveTextContent(
+        '440 / 440 kcal±0',
+      );
+    });
+    // 92 g białka przy celu 100 g: −8% — w tolerancji 10%.
+    expect(within(balance).getByRole('listitem', { name: 'Białko' })).toHaveTextContent('−8');
+    expect(balance).not.toHaveTextContent('Brakuje');
   });
 });

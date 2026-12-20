@@ -85,6 +85,10 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
     await item.getByRole('button', { name: 'Więcej porcji: Butter chicken proteinowy' }).click();
   }
   await expect(item).toContainText('0 z 4 ugotowanych');
+  // US-6.2: bilans dzienny względem domyślnego celu (797 kcal × 4 porcje / 7 dni).
+  const balance = page.getByRole('region', { name: 'Bilans makro' });
+  await expect(balance.getByRole('listitem', { name: 'Kalorie' })).toContainText('455 / 2500 kcal');
+  await expect(balance).toContainText('Brakuje ok. 24 posiłków do pełnego tygodnia');
   await page.getByRole('button', { name: 'Następny tydzień' }).click();
   await expect(page.getByText('Plan na ten tydzień jest pusty')).toBeVisible();
   await page.getByRole('button', { name: 'Wróć do bieżącego tygodnia' }).click();
