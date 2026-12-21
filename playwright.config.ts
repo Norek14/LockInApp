@@ -7,6 +7,8 @@ const isCI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  // Lokalnie 7 WebKitów naraz potrafi zabraknąć pamięci („browser has been closed”).
+  ...(!isCI && { workers: 3 }),
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['github'], ['list']] : 'list',
