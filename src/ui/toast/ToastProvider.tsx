@@ -4,6 +4,8 @@ import { isDomainError } from '../../domain/shared/domain-error';
 import { ToastContext, type Toast, type ToastApi } from './toast-context';
 
 export const TOAST_DURATION_MS = 4000;
+/** Czas na „Cofnij” po zaksięgowaniu operacji (US-5.3). */
+export const UNDO_DURATION_MS = 10_000;
 const MAX_TOASTS = 3;
 export const UNEXPECTED_ERROR_MESSAGE = 'Nieoczekiwany błąd. Spróbuj ponownie.';
 
@@ -25,14 +27,20 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
   }, []);
 
   const show = useCallback<ToastApi['show']>(
-    (message, kind = 'info') => {
+    (message, kind = 'info', options = {}) => {
       const id = ++nextId.current;
-      setToasts((current) => [...current, { id, kind, message }].slice(-MAX_TOASTS));
+      const toast: Toast = {
+        id,
+        kind,
+        message,
+        ...(options.action && { action: options.action }),
+      };
+      setToasts((current) => [...current, toast].slice(-MAX_TOASTS));
       timers.current.set(
         id,
         setTimeout(() => {
           dismiss(id);
-        }, TOAST_DURATION_MS),
+        }, options.durationMs ?? TOAST_DURATION_MS),
       );
     },
     [dismiss],
@@ -82,6 +90,18 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
               <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
             )}
             <p className="flex-1 py-2 text-sm">{toast.message}</p>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  dismiss(toast.id);
+                  toast.action?.onClick();
+                }}
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-bold uppercase underline-offset-2 active:underline"
+              >
+                {toast.action.label}
+              </button>
+            )}
             <button
               type="button"
               aria-label="Zamknij powiadomienie"

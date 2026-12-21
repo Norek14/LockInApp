@@ -4,7 +4,12 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useToast } from './toast-context';
-import { TOAST_DURATION_MS, ToastProvider, UNEXPECTED_ERROR_MESSAGE } from './ToastProvider';
+import {
+  TOAST_DURATION_MS,
+  ToastProvider,
+  UNDO_DURATION_MS,
+  UNEXPECTED_ERROR_MESSAGE,
+} from './ToastProvider';
 
 function Trigger() {
   const toast = useToast();
@@ -46,6 +51,53 @@ describe('toast', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Ilość musi być liczbą całkowitą');
     await userEvent.click(screen.getByRole('button', { name: 'Zamknij powiadomienie' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('akcja w powiadomieniu: wisi 10 s, kliknięcie wykonuje ją i zamyka powiadomienie', () => {
+    vi.useFakeTimers();
+    const undo = vi.fn();
+    function WithAction() {
+      const toast = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            toast.show('Ugotowano', 'success', {
+              durationMs: UNDO_DURATION_MS,
+              action: { label: 'Cofnij', onClick: undo },
+            });
+          }}
+        >
+          gotuj
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <WithAction />
+      </ToastProvider>,
+    );
+    act(() => {
+      screen.getByRole('button', { name: 'gotuj' }).click();
+    });
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Ugotowano');
+
+    act(() => {
+      screen.getByRole('button', { name: 'Cofnij' }).click();
+    });
+    expect(undo).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    act(() => {
+      screen.getByRole('button', { name: 'gotuj' }).click();
+    });
+    act(() => {
+      vi.advanceTimersByTime(UNDO_DURATION_MS);
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('znika sam po czasie', () => {

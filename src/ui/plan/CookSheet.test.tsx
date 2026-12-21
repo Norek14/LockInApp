@@ -98,4 +98,18 @@ describe('„Ugotowałem” w planie (US-5.1)', () => {
     expect(await screen.findByText('Butter chicken: ugotowano 4 porcje')).toBeInTheDocument();
     expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 0 });
   });
+
+  it('US-5.3: „Cofnij” w powiadomieniu przywraca stan i liczbę ugotowanych porcji', async () => {
+    const { services, user } = await renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Ugotowałem: Butter chicken' }));
+    await user.click(within(sheet()).getByRole('button', { name: 'Ugotowałem 4 porcje' }));
+    expect(await screen.findByText('Butter chicken: ugotowano 4 porcje')).toBeInTheDocument();
+    expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 200 });
+
+    await user.click(screen.getByRole('button', { name: 'Cofnij' }));
+
+    expect(await screen.findByText('Cofnięto gotowanie: Butter chicken')).toBeInTheDocument();
+    expect(await within(row()).findByText(/0 z 4 ugotowanych/)).toBeInTheDocument();
+    expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 1000 });
+  });
 });

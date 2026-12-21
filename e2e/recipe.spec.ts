@@ -62,4 +62,13 @@ test('nowy przepis z produktem dodanym w pickerze, potem edycja (US-3.3)', async
 
   await page.getByRole('link', { name: 'Spiżarnia' }).click();
   await expect(page.getByRole('button', { name: 'Zmień stan: Jajka L' })).toHaveText('6 szt.');
+
+  // US-5.3: „Cofnij” w powiadomieniu (10 s) oddaje jajka do spiżarni.
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Jajecznica: zjedzono' })
+    .getByRole('button', { name: 'Cofnij' })
+    .click();
+  await expect(page.getByText('Cofnięto: Jajecznica')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zmień stan: Jajka L' })).toHaveText('10 szt.');
 });

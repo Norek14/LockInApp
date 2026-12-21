@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { adjustStock, stockQuantitySchema } from '../../application/pantry/adjust-stock';
+import { undoStockOperation } from '../../application/pantry/revert-batch';
 import { formatQuantity, type PantryEntry } from '../../domain/pantry';
 import { BottomSheet } from '../components/BottomSheet';
 import { Field } from '../components/Field';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
+import { useUndoToast } from '../toast/useUndoToast';
 import { UNIT_LABELS } from './labels';
 
 interface StockSheetProps {
@@ -20,6 +22,7 @@ export function StockSheet({ entry, onClose }: StockSheetProps) {
   const { product } = entry;
   const services = useServices();
   const toast = useToast();
+  const showUndo = useUndoToast();
   const [text, setText] = useState(String(entry.quantity));
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -43,9 +46,11 @@ export function StockSheet({ entry, onClose }: StockSheetProps) {
       return;
     }
     if (result.value !== undefined) {
-      toast.show(
-        `${product.name}: ${formatQuantity(entry.quantity + result.value.delta, product.baseUnit)}`,
-        'success',
+      const { batchId, delta } = result.value;
+      showUndo(
+        `${product.name}: ${formatQuantity(entry.quantity + delta, product.baseUnit)}`,
+        () => undoStockOperation(services, { batchId }),
+        `Cofnięto zmianę stanu: ${product.name}`,
       );
     }
     onClose();
