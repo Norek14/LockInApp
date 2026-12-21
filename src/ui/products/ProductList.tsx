@@ -1,7 +1,8 @@
-import { ChevronRight, PackageOpen, Search, X } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, PackageOpen, Search, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { PRODUCT_CATEGORIES, type Product, type ProductCategory } from '../../domain/model';
+import { PRODUCT_CATEGORIES, type ProductCategory } from '../../domain/model';
+import { formatQuantity, type PantryEntry } from '../../domain/pantry';
 import { filterProducts } from '../../domain/product-search';
 import { Chip, ChipBar } from '../components/Chip';
 import { CATEGORY_LABELS, formatMacros, UNIT_LABELS } from './labels';
@@ -10,18 +11,22 @@ import { backState, NEW_PRODUCT_PATH, productPath } from './paths';
 const isCategory = (value: string | null): value is ProductCategory =>
   value !== null && (PRODUCT_CATEGORIES as readonly string[]).includes(value);
 
-/** Kolejność chipów = kolejność alejek w sklepie (jak w CATEGORY_LABELS). */
+/** Kolejność chipów i sekcji = kolejność alejek w sklepie (jak w CATEGORY_LABELS). */
 const CHIP_ORDER = Object.keys(CATEGORY_LABELS) as ProductCategory[];
 
-export function ProductList({ products }: { readonly products: readonly Product[] }) {
+type Param = 'q' | 'dzial' | 'puste';
+
+/** Spiżarnia (US-4.1): produkty ze stanem w działach; puste ukryte, ale wyszukiwarka je znajdzie. */
+export function ProductList({ entries }: { readonly entries: readonly PantryEntry[] }) {
   // Stan w adresie: przetrwa przejście do szczegółów produktu i powrót.
   const [params, setParams] = useSearchParams();
   const { search } = useLocation();
   const query = params.get('q') ?? '';
   const categoryParam = params.get('dzial');
   const category = isCategory(categoryParam) ? categoryParam : undefined;
+  const showEmpty = params.get('puste') === '1';
 
-  const update = (key: 'q' | 'dzial', value: string | undefined) => {
+  const update = (key: Param, value: string | undefined) => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -33,17 +38,31 @@ export function ProductList({ products }: { readonly products: readonly Product[
     );
   };
 
+  const emptyCount = useMemo(() => entries.filter((e) => e.empty).length, [entries]);
+  // Szukanie obejmuje też puste — tak znajdziesz produkt, którego stan chcesz wpisać.
+  const pool = useMemo(
+    () => (showEmpty || query.trim() !== '' ? entries : entries.filter((e) => !e.empty)),
+    [entries, showEmpty, query],
+  );
   const counts = useMemo(() => {
     const result = new Map<ProductCategory, number>();
-    for (const p of products) result.set(p.category, (result.get(p.category) ?? 0) + 1);
+    for (const { product: p } of pool) result.set(p.category, (result.get(p.category) ?? 0) + 1);
     return result;
-  }, [products]);
-  const visible = useMemo(
-    () => filterProducts(products, { query, ...(category && { category }) }),
-    [products, query, category],
-  );
+  }, [pool]);
+  const groups = useMemo(() => {
+    const byId = new Map(pool.map((e) => [e.product.id, e]));
+    const visible = filterProducts(
+      pool.map((e) => e.product),
+      { query, ...(category && { category }) },
+    ).flatMap((p) => byId.get(p.id) ?? []);
+    return CHIP_ORDER.map((c) => ({
+      category: c,
+      entries: visible.filter((e) => e.product.category === c),
+    })).filter((g) => g.entries.length > 0);
+  }, [pool, query, category]);
+  const visibleCount = groups.reduce((sum, g) => sum + g.entries.length, 0);
 
-  if (products.length === 0) {
+  if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
         <PackageOpen aria-hidden="true" className="size-12 text-neutral-400" />
@@ -104,7 +123,7 @@ export function ProductList({ products }: { readonly products: readonly Product[
       <ChipBar label="Dział">
         <Chip
           label="Wszystkie"
-          count={products.length}
+          count={pool.length}
           active={category === undefined}
           onClick={() => {
             update('dzial', undefined);
@@ -123,51 +142,121 @@ export function ProductList({ products }: { readonly products: readonly Product[
         ))}
       </ChipBar>
 
-      {visible.length === 0 ? (
-        <p className="py-8 text-center text-neutral-600 dark:text-neutral-400">
-          Brak produktów pasujących do wyszukiwania.
-        </p>
-      ) : (
-        <ul
-          aria-label="Produkty"
-          className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
+      {query.trim() === '' && emptyCount > 0 && (
+        <button
+          type="button"
+          aria-pressed={showEmpty}
+          onClick={() => {
+            update('puste', showEmpty ? undefined : '1');
+          }}
+          className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-neutral-700 dark:text-neutral-300"
         >
-          {visible.map((p) => (
-            <li key={p.id}>
-              <Link
-                to={productPath(p.id)}
-                state={backState(search)}
-                className="flex min-h-14 items-center gap-2 px-4 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-800"
+          {showEmpty ? (
+            <Eye aria-hidden="true" className="size-5 text-emerald-600" />
+          ) : (
+            <EyeOff aria-hidden="true" className="size-5 text-neutral-400" />
+          )}
+          Pokaż puste <span className="text-neutral-400">{emptyCount}</span>
+        </button>
+      )}
+
+      {visibleCount === 0 ? (
+        query.trim() !== '' ? (
+          <p className="py-8 text-center text-neutral-600 dark:text-neutral-400">
+            Brak produktów pasujących do wyszukiwania.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <p className="font-semibold">Spiżarnia jest pusta</p>
+            <p className="max-w-xs text-sm text-neutral-600 dark:text-neutral-400">
+              Produkty bez stanu są ukryte — pokaż puste albo wyszukaj produkt.
+            </p>
+          </div>
+        )
+      ) : (
+        <section aria-label="Produkty" className="flex flex-col gap-4">
+          {groups.map((group) => (
+            <div key={group.category}>
+              <h2 className="mb-2 text-sm font-semibold tracking-wide text-neutral-500 uppercase">
+                {CATEGORY_LABELS[group.category]}
+              </h2>
+              <ul
+                aria-label={CATEGORY_LABELS[group.category]}
+                className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
               >
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-medium">{p.name}</span>
-                    {p.packageLabel !== undefined && (
-                      <span className="shrink-0 text-xs text-neutral-500">{p.packageLabel}</span>
-                    )}
-                  </div>
-                  <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
-                    {formatMacros(p)}{' '}
-                    <span className="text-neutral-400">
-                      / 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}
-                    </span>
-                    {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
-                      <span className="text-neutral-400">
-                        {' '}
-                        · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
-              </Link>
-            </li>
+                {group.entries.map((entry) => (
+                  <PantryRow key={entry.product.id} entry={entry} search={search} />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </section>
       )}
       <p className="text-center text-xs text-neutral-500" aria-live="polite">
-        {visible.length} z {products.length}
+        {visibleCount} z {entries.length}
       </p>
     </div>
+  );
+}
+
+function PantryRow({ entry, search }: { readonly entry: PantryEntry; readonly search: string }) {
+  const { product: p, quantity, low, empty } = entry;
+  return (
+    <li>
+      <Link
+        to={productPath(p.id)}
+        state={backState(search)}
+        className="flex min-h-14 items-center gap-2 px-4 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-800"
+      >
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-medium">{p.name}</span>
+            <StockLabel product={p} quantity={quantity} low={low} empty={empty} />
+          </div>
+          <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
+            {formatMacros(p)}{' '}
+            <span className="text-neutral-400">/ 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}</span>
+            {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
+              <span className="text-neutral-400">
+                {' '}
+                · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
+              </span>
+            )}
+          </span>
+          {p.packageLabel !== undefined && (
+            <span className="text-xs text-neutral-500">{p.packageLabel}</span>
+          )}
+        </div>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
+      </Link>
+    </li>
+  );
+}
+
+function StockLabel({
+  product,
+  quantity,
+  low,
+  empty,
+}: {
+  readonly product: PantryEntry['product'];
+  readonly quantity: number;
+  readonly low: boolean;
+  readonly empty: boolean;
+}) {
+  if (product.isStaple) {
+    return low ? (
+      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+        Kończy się
+      </span>
+    ) : (
+      <span className="shrink-0 text-xs text-neutral-500">zawsze w domu</span>
+    );
+  }
+  if (empty) return <span className="shrink-0 text-sm text-neutral-400">brak</span>;
+  return (
+    <span className="shrink-0 font-semibold tabular-nums">
+      {formatQuantity(quantity, product.baseUnit)}
+    </span>
   );
 }

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import type { PantryStock, Product } from './model';
+import { formatQuantity, pantryEntries } from './pantry';
+
+const product = (id: string, isStaple = false) => ({ id, isStaple }) as Product;
+const stock = (productId: string, quantity: number, lowFlag = false): PantryStock => ({
+  productId,
+  quantity,
+  lowFlag,
+  updatedAt: 0,
+});
+
+describe('pantryEntries', () => {
+  it('łączy produkty ze stanem; brak wpisu = pusty', () => {
+    const entries = pantryEntries(
+      [product('jajka'), product('skyr'), product('sol', true), product('olej', true)],
+      [stock('jajka', 6), stock('olej', 0, true), stock('sol', 0)],
+    );
+    expect(entries.map(({ product: p, ...rest }) => ({ id: p.id, ...rest }))).toEqual([
+      { id: 'jajka', quantity: 6, low: false, empty: false },
+      { id: 'skyr', quantity: 0, low: false, empty: true },
+      { id: 'sol', quantity: 0, low: false, empty: false },
+      { id: 'olej', quantity: 0, low: true, empty: false },
+    ]);
+  });
+});
+
+describe('formatQuantity', () => {
+  it.each([
+    [1200, 'g', '1,2 kg'],
+    [1250, 'g', '1,25 kg'],
+    [1000, 'g', '1 kg'],
+    [450, 'g', '450 g'],
+    [0, 'g', '0 g'],
+    [750, 'ml', '750 ml'],
+    [1500, 'ml', '1,5 l'],
+    [6, 'szt', '6 szt.'],
+    [1200, 'szt', '1200 szt.'],
+  ] as const)('%d %s → %s', (quantity, unit, expected) => {
+    expect(formatQuantity(quantity, unit)).toBe(expected);
+  });
+});

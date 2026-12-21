@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('dodanie i edycja produktu z formularza (US-2.2)', async ({ page }) => {
-  await page.goto('./#/spizarnia');
+  // Nowy produkt nie ma stanu — lista z widocznymi pustymi (US-4.1).
+  await page.goto('./#/spizarnia?puste=1');
   // Pierwszy = „+” w nagłówku (drugi jest w pustym stanie listy).
   await page.getByRole('link', { name: 'Dodaj produkt' }).first().click();
   await expect(page.getByRole('heading', { name: 'Nowy produkt' })).toBeVisible();
@@ -19,7 +20,7 @@ test('dodanie i edycja produktu z formularza (US-2.2)', async ({ page }) => {
   await form.getByRole('button', { name: 'Zapisz' }).click();
 
   await expect(page.getByText('Dodano produkt')).toBeVisible();
-  const list = page.getByRole('list', { name: 'Produkty' });
+  const list = page.getByRole('region', { name: 'Produkty' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('63 kcal · B 11 · W 4 · T 0,2');
 
@@ -32,5 +33,5 @@ test('dodanie i edycja produktu z formularza (US-2.2)', async ({ page }) => {
 
   // Po przeładowaniu dane zostają w IndexedDB.
   await page.reload();
-  await expect(page.getByRole('list', { name: 'Produkty' })).toContainText('Skyr naturalny');
+  await expect(page.getByRole('region', { name: 'Produkty' })).toContainText('Skyr naturalny');
 });

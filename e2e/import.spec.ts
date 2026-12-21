@@ -32,10 +32,15 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await expect(page.getByTestId('count-Przepisy-unchanged')).toHaveText('41');
   await expect(page.getByRole('button', { name: 'Brak zmian' })).toBeDisabled();
 
-  // US-2.1: zaimportowany katalog w Spiżarni.
+  // US-2.1 / US-4.1: zaimportowany katalog w Spiżarni. Import nie dotyka stanu, więc widać
+  // tylko 9 produktów „zawsze w domu”; reszta jest pod „Pokaż puste”.
   await page.getByRole('link', { name: 'Spiżarnia' }).click();
-  const list = page.getByRole('list', { name: 'Produkty' });
+  const list = page.getByRole('region', { name: 'Produkty' });
+  await expect(list.getByRole('listitem')).toHaveCount(9);
+  await expect(list.getByRole('listitem').first()).toContainText('zawsze w domu');
+  await page.getByRole('button', { name: /^Pokaż puste/ }).click();
   await expect(list.getByRole('listitem')).toHaveCount(68);
+  await expect(list.getByRole('list', { name: 'Nabiał i jajka' })).toContainText('brak');
   await page.getByRole('searchbox', { name: 'Szukaj produktu' }).fill('SKYR');
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Wyczyść wyszukiwanie' }).click();

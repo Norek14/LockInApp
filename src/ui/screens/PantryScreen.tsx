@@ -3,10 +3,10 @@ import { Link, useLocation } from 'react-router';
 import { Screen } from '../components/Screen';
 import { backState, NEW_PRODUCT_PATH } from '../products/paths';
 import { ProductList } from '../products/ProductList';
-import { useProducts } from '../products/useProducts';
+import { usePantry } from '../products/usePantry';
 
 export function PantryScreen() {
-  const products = useProducts();
+  const entries = usePantry();
   const { search } = useLocation();
   return (
     <Screen
@@ -22,12 +22,12 @@ export function PantryScreen() {
         </Link>
       }
     >
-      {products === undefined ? (
+      {entries === undefined ? (
         <p role="status" className="py-8 text-center text-neutral-500">
           Wczytuję produkty…
         </p>
       ) : (
-        <ProductList products={products} />
+        <ProductList entries={entries} />
       )}
     </Screen>
   );

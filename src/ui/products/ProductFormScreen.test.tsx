@@ -12,7 +12,7 @@ import { defaultScreens } from '../screens';
 import { ServicesContext } from '../services/services-context';
 import { ToastProvider } from '../toast/ToastProvider';
 
-async function renderApp(products: Product[] = [], path = '/spizarnia') {
+async function renderApp(products: Product[] = [], path = '/spizarnia?puste=1') {
   const services = createTestServices();
   await services.products.saveMany(products);
   const router = createMemoryRouter(buildRoutes(defaultScreens), { initialEntries: [path] });
@@ -33,7 +33,7 @@ describe('ProductFormScreen', () => {
   it('dodaje produkt z formularza i wraca do listy z zachowanym filtrem', async () => {
     const { services, router, user } = await renderApp(
       [aProduct({ name: 'Twaróg', category: 'dairy_eggs' })],
-      '/spizarnia?dzial=dairy_eggs',
+      '/spizarnia?dzial=dairy_eggs&puste=1',
     );
 
     await user.click(await screen.findByRole('link', { name: 'Dodaj produkt' }));
@@ -52,8 +52,8 @@ describe('ProductFormScreen', () => {
 
     expect(await screen.findByText('Dodano produkt')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/spizarnia');
-    expect(router.state.location.search).toBe('?dzial=dairy_eggs');
-    const list = await screen.findByRole('list', { name: 'Produkty' });
+    expect(router.state.location.search).toBe('?dzial=dairy_eggs&puste=1');
+    const list = await screen.findByRole('region', { name: 'Produkty' });
     expect(within(list).getByText('Skyr naturalny')).toBeInTheDocument();
     expect(await services.products.getBySlug('skyr-naturalny')).toMatchObject({
       fat: 0.2,
