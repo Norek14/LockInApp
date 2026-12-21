@@ -112,4 +112,19 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await cook.getByRole('button', { name: 'Ugotowałem 3 porcje' }).click();
   await expect(page.getByText('Butter chicken proteinowy: ugotowano 3 porcje')).toBeVisible();
   await expect(item).toContainText('3 z 4 ugotowanych');
+
+  // US-7.1: lista zakupów z 1 pozostałej porcji + oliwa z „kończy się”.
+  await page.getByRole('link', { name: 'Zakupy' }).click();
+  const meat = page.getByRole('list', { name: 'Mięso i ryby' });
+  await expect(meat).toContainText('Pierś z kurczaka');
+  await expect(meat).toContainText('brakuje 250 g');
+  await expect(page.getByRole('list', { name: 'Sypkie i konserwy' })).toContainText(
+    'Oliwa / olej1 opak. · kończy się',
+  );
+  await expect(page.getByText(/^Zostało/)).toHaveText('Zostało 9 z 9');
+  // Pole odzwierciedla zapis w bazie (live query), więc czekamy na zaznaczenie.
+  const chicken = meat.getByRole('checkbox', { name: /Pierś z kurczaka/ });
+  await chicken.click();
+  await expect(chicken).toBeChecked();
+  await expect(page.getByText(/^Zostało/)).toHaveText('Zostało 8 z 9');
 });

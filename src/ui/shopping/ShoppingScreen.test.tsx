@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import '../../test/dom';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { adjustStock } from '../../application/pantry/adjust-stock';
+import { setLowFlag } from '../../application/pantry/set-low-flag';
+import { getOrCreateWeekPlan, setPlanItemPortions } from '../../application/plan/week-plan';
+import { aProduct, aRecipe, anIngredient } from '../../application/testing/fixtures';
+import { createDexieTestServices } from '../../test/dexie-services';
+import { buildRoutes } from '../navigation/routes';
+import { defaultScreens } from '../screens';
+import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
+
+/** Czwartek 24.12.2026 12:00 w Warszawie — tydzień 21–27 grudnia. */
+const NOW = Date.parse('2026-12-24T12:00:00+01:00');
+
+async function renderShopping({ planned = true } = {}) {
+  const services = createDexieTestServices({ clock: { now: () => NOW } });
+  await services.products.saveMany([
+    aProduct({
+      id: 'kurczak',
+      name: 'Pierś z kurczaka',
+      category: 'meat_fish',
+      packageSize: 500,
+    }),
+    aProduct({ id: 'skyr', name: 'Skyr naturalny', category: 'dairy_eggs', packageSize: 450 }),
+    aProduct({ id: 'oliwa', name: 'Oliwa', category: 'sauces_spices', isStaple: true }),
+  ]);
+  await services.recipes.save(aRecipe({ id: 'butter', name: 'Butter chicken' }));
+  await services.recipes.replaceIngredients('butter', [
+    anIngredient({ recipeId: 'butter', productId: 'kurczak', quantity: 200 }),
+    anIngredient({ recipeId: 'butter', productId: 'skyr', quantity: 100 }),
+    anIngredient({ recipeId: 'butter', productId: 'oliwa', quantity: 10 }),
+  ]);
+  if (planned) {
+    const plan = await getOrCreateWeekPlan(services, '2026-12-21');
+    if (!plan.ok) throw new Error(plan.error.message);
+    await setPlanItemPortions(services, {
+      weekPlanId: plan.value.id,
+      recipeId: 'butter',
+      portions: 4,
+    });
+  }
+  await adjustStock(services, { productId: 'kurczak', quantity: '300' });
+  await setLowFlag(services, { productId: 'oliwa', low: true });
+  const router = createMemoryRouter(buildRoutes(defaultScreens), { initialEntries: ['/zakupy'] });
+  render(
+    <ServicesContext value={services}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </ServicesContext>,
+  );
+  return { services, user: userEvent.setup() };
+}
+
+const section = (name: string) => screen.getByRole('list', { name });
+const names = (name: string) =>
+  within(section(name))
+    .getAllByRole('listitem')
+    .map((li) => li.textContent);
+
+describe('Lista zakupów (US-7.1)', () => {
+  it('liczy braki z planu i stanu, w opakowaniach, działami w kolejności sklepu', async () => {
+    await renderShopping();
+
+    const meat = await screen.findByRole('list', { name: 'Mięso i ryby' });
+    expect(within(meat).getByRole('listitem')).toHaveTextContent(
+      'Pierś z kurczaka1 opak. (~500 g), brakuje 500 g',
+    );
+    expect(names('Nabiał i jajka')).toEqual(['Skyr naturalny1 opak. (~450 g), brakuje 400 g']);
+    expect(names('Sosy i przyprawy')).toEqual(['Oliwa1 opak. · kończy się']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Mięso i ryby',
+      'Nabiał i jajka',
+      'Sosy i przyprawy',
+    ]);
+    expect(screen.getByText(/Zostało/)).toHaveTextContent('Zostało 3 z 3');
+  });
+
+  it('odhaczenie przekreśla pozycję i zmniejsza licznik; odznaczenie przywraca', async () => {
+    const { services, user } = await renderShopping();
+    const box = await screen.findByRole('checkbox', { name: /Skyr naturalny/ });
+
+    await user.click(box);
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
+    expect(screen.getByText(/Zostało/)).toHaveTextContent('Zostało 2 z 3');
+    const [check] = await services.shoppingChecks.listByPlan(
+      (await services.weekPlans.getByWeekStart('2026-12-21'))?.id ?? '',
+    );
+    expect(check).toMatchObject({ productId: 'skyr', packages: 1, checkedAt: NOW });
+
+    await user.click(box);
+    await waitFor(() => {
+      expect(box).not.toBeChecked();
+    });
+    expect(screen.getByText(/Zostało/)).toHaveTextContent('Zostało 3 z 3');
+  });
+
+  it('pusty plan: tylko staple z „kończy się”', async () => {
+    await renderShopping({ planned: false });
+    expect(await screen.findByRole('list', { name: 'Sosy i przyprawy' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Mięso i ryby' })).not.toBeInTheDocument();
+  });
+
+  it('gdy niczego nie brakuje: pusty stan z linkiem do planu', async () => {
+    const { services, user } = await renderShopping({ planned: false });
+    await screen.findByRole('list', { name: 'Sosy i przyprawy' });
+    await setLowFlag(services, { productId: 'oliwa', low: false });
+    expect(await screen.findByText('Nic do kupienia')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Przejdź do planu' }));
+    expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
+  });
+});

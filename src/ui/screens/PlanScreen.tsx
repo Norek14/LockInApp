@@ -1,25 +1,17 @@
-import {
-  CalendarDays,
-  Check,
-  ChefHat,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { CalendarDays, Check, ChefHat, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { MAX_PLAN_PORTIONS, setPlanItemPortions } from '../../application/plan/week-plan';
-import type { IsoDate, RecipeCategory } from '../../domain/model';
+import type { RecipeCategory } from '../../domain/model';
 import { weekMacros } from '../../domain/plan-balance';
 import { roundMacros } from '../../domain/recipe-summary';
 import { plural, portionsText } from '../../domain/shared/plural';
-import { addWeeks, isIsoDate, mondayOf, weekStart } from '../../domain/week';
 import { Screen } from '../components/Screen';
 import { Stepper } from '../components/Stepper';
 import { CookSheet } from '../plan/CookSheet';
-import { formatWeekRange } from '../plan/format';
 import { MacroBalanceCard } from '../plan/MacroBalanceCard';
+import { useSelectedWeek } from '../plan/useSelectedWeek';
+import { WeekNav } from '../plan/WeekNav';
 import { usePlanTargets } from '../plan/usePlanTargets';
 import { RecipePicker } from '../plan/RecipePicker';
 import { useWeekPlan, type PlanEntry, type WeekPlanView } from '../plan/useWeekPlan';
@@ -32,61 +24,13 @@ const CATEGORY_ORDER = Object.keys(RECIPE_CATEGORY_LABELS) as RecipeCategory[];
 
 /** Plan tygodnia w porcjach (US-6.1). Tydzień w adresie: `?tydzien=YYYY-MM-DD` (poniedziałek). */
 export function PlanScreen() {
-  const { clock } = useServices();
-  const [params, setParams] = useSearchParams();
-  const current = weekStart(clock.now());
-  const requested = params.get('tydzien');
-  const week = requested !== null && isIsoDate(requested) ? mondayOf(requested) : current;
+  const { week, current, goTo } = useSelectedWeek();
   const view = useWeekPlan(week);
-
-  const goTo = (next: IsoDate) => {
-    setParams(next === current ? {} : { tydzien: next }, { replace: true });
-  };
 
   return (
     <Screen title="Plan">
       <div className="flex flex-col gap-4">
-        <nav aria-label="Tydzień" className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Poprzedni tydzień"
-            onClick={() => {
-              goTo(addWeeks(week, -1));
-            }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-emerald-700 active:bg-neutral-200 dark:text-emerald-400 dark:active:bg-neutral-800"
-          >
-            <ChevronLeft aria-hidden="true" className="size-6" />
-          </button>
-          <div className="flex flex-1 flex-col items-center text-center">
-            <p aria-live="polite" className="font-semibold">
-              {formatWeekRange(week)}
-            </p>
-            {week === current ? (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400">Ten tydzień</p>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  goTo(current);
-                }}
-                className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"
-              >
-                <CalendarDays aria-hidden="true" className="size-3.5" />
-                Wróć do bieżącego tygodnia
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="Następny tydzień"
-            onClick={() => {
-              goTo(addWeeks(week, 1));
-            }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-emerald-700 active:bg-neutral-200 dark:text-emerald-400 dark:active:bg-neutral-800"
-          >
-            <ChevronRight aria-hidden="true" className="size-6" />
-          </button>
-        </nav>
+        <WeekNav week={week} current={current} onChange={goTo} />
 
         {view === undefined ? (
           <p role="status" className="py-8 text-center text-neutral-500">
