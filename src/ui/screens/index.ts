@@ -3,6 +3,7 @@ import type { ScreenMap } from '../navigation/routes';
 import { ProductFormScreen } from '../products/ProductFormScreen';
 import { RecipeDetailsScreen } from '../recipes/RecipeDetailsScreen';
 import { RecipeFormScreen } from '../recipes/RecipeFormScreen';
+import { TargetsScreen } from '../settings/TargetsScreen';
 import { MoreScreen } from './MoreScreen';
 import { PantryScreen } from './PantryScreen';
 import { PlanScreen } from './PlanScreen';
@@ -19,4 +20,5 @@ export const defaultScreens: ScreenMap = {
   productForm: ProductFormScreen,
   recipeDetails: RecipeDetailsScreen,
   recipeForm: RecipeFormScreen,
+  targets: TargetsScreen,
 };

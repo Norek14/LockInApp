@@ -15,7 +15,7 @@ import { usePlanTargets } from '../plan/usePlanTargets';
 import { RecipePicker } from '../plan/RecipePicker';
 import { useWeekPlan, type PlanEntry, type WeekPlanView } from '../plan/useWeekPlan';
 import { formatNumber, RECIPE_CATEGORY_LABELS } from '../recipes/labels';
-import { recipePath } from '../recipes/paths';
+import { PLAN_PATH, recipePath } from '../recipes/paths';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 
@@ -159,6 +159,7 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
             portions={totalPortions}
             targets={targets}
             mealsPerDay={mealsPerDay}
+            planPath={PLAN_PATH + search}
           />
           {groups.map(({ category, entries: groupEntries }) => (
             <section key={category} aria-label={RECIPE_CATEGORY_LABELS[category]}>

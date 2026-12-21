@@ -8,21 +8,24 @@ export interface PlanTargets {
   readonly mealsPerDay: number;
 }
 
-const DEFAULTS: PlanTargets = {
+export const DEFAULT_PLAN_TARGETS: PlanTargets = {
   targets: DEFAULT_MACRO_TARGETS,
   mealsPerDay: DEFAULT_MEALS_PER_DAY,
 };
 
-/** Cele dzienne z ustawień (US-6.3); bez zapisanych — wartości domyślne z backlogu. */
-export function usePlanTargets(): PlanTargets {
+/** Cele dzienne z ustawień (US-6.3) z domyślnymi z backlogu; `undefined` = jeszcze wczytuję. */
+export function useSavedTargets(): PlanTargets | undefined {
   const { settings } = useServices();
-  return (
-    useLiveQuery(
-      async () => ({
-        targets: (await settings.get('macroTargets')) ?? DEFAULT_MACRO_TARGETS,
-        mealsPerDay: (await settings.get('mealsPerDay')) ?? DEFAULT_MEALS_PER_DAY,
-      }),
-      [settings],
-    ) ?? DEFAULTS
+  return useLiveQuery(
+    async () => ({
+      targets: (await settings.get('macroTargets')) ?? DEFAULT_MACRO_TARGETS,
+      mealsPerDay: (await settings.get('mealsPerDay')) ?? DEFAULT_MEALS_PER_DAY,
+    }),
+    [settings],
   );
+}
+
+/** Jak `useSavedTargets`, ale do czasu wczytania zwraca wartości domyślne. */
+export function usePlanTargets(): PlanTargets {
+  return useSavedTargets() ?? DEFAULT_PLAN_TARGETS;
 }
