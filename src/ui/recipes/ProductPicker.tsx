@@ -22,13 +22,24 @@ interface ProductPickerProps {
   readonly selected: ReadonlySet<Id>;
   readonly onPick: (product: Product) => void;
   readonly onClose: () => void;
+  /** Tytuł okna (domyślnie dla przepisu). */
+  readonly title?: string;
+  /** Etykieta przy produktach z `selected`. */
+  readonly selectedLabel?: string;
 }
 
 /**
- * Pełnoekranowy wybór składnika: wyszukiwarka po katalogu i „Dodaj nowy produkt”
- * bez wychodzenia z formularza przepisu (US-3.3).
+ * Pełnoekranowy wybór produktu: wyszukiwarka po katalogu i „Dodaj nowy produkt”
+ * bez wychodzenia z formularza przepisu (US-3.3) albo listy zakupów (US-7.3).
  */
-export function ProductPicker({ products, selected, onPick, onClose }: ProductPickerProps) {
+export function ProductPicker({
+  products,
+  selected,
+  onPick,
+  onClose,
+  title = 'Dodaj składnik',
+  selectedLabel = 'W przepisie',
+}: ProductPickerProps) {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const services = useServices();
@@ -48,7 +59,7 @@ export function ProductPicker({ products, selected, onPick, onClose }: ProductPi
 
   return (
     <FullScreenDialog
-      title={creating ? 'Nowy produkt' : 'Dodaj składnik'}
+      title={creating ? 'Nowy produkt' : title}
       onClose={
         creating
           ? () => {
@@ -108,7 +119,8 @@ export function ProductPicker({ products, selected, onPick, onClose }: ProductPi
                       </span>
                       {added && (
                         <span className="flex shrink-0 items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400">
-                          <Check aria-hidden="true" className="size-4" />W przepisie
+                          <Check aria-hidden="true" className="size-4" />
+                          {selectedLabel}
                         </span>
                       )}
                     </button>

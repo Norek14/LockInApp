@@ -101,6 +101,8 @@ const shoppingCheck = z.object({
   weekPlanId: id,
   productId: id,
   packages: z.int().nonnegative(),
+  packagesEdited: z.literal(true).exactOptional(),
+  manual: z.literal(true).exactOptional(),
   checkedAt: timestamp.exactOptional(),
 });
 

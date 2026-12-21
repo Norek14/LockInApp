@@ -134,3 +134,90 @@ describe('Lista zakupów (US-7.1)', () => {
     expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
   });
 });
+
+describe('Edycja listy (US-7.3)', () => {
+  it('zmiana z 1 na 2 opakowania i odhaczenie → w spiżarni +2 opakowania', async () => {
+    const { services, user } = await renderShopping();
+    const skyr = await within(
+      await screen.findByRole('list', { name: 'Nabiał i jajka' }),
+    ).findByRole('listitem');
+
+    await user.click(within(skyr).getByRole('button', { name: 'Zmień liczbę: Skyr naturalny' }));
+    const sheet = screen.getByRole('dialog', { name: 'Skyr naturalny' });
+    expect(sheet).toHaveAccessibleDescription('Opakowanie: 1 kg');
+    await user.click(within(sheet).getByRole('button', { name: 'Więcej opakowań' }));
+    expect(within(sheet).getByText('2 opak. (~900 g)')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Zapisz' }));
+
+    await waitFor(() => {
+      expect(names('Nabiał i jajka')).toEqual(['Skyr naturalny2 opak. (~900 g), brakuje 400 g']);
+    });
+    await user.click(within(section('Nabiał i jajka')).getByRole('checkbox'));
+    await waitFor(async () => {
+      expect((await services.pantryStock.get('skyr'))?.quantity).toBe(900);
+    });
+  });
+
+  it('„Dodaj” → Banan, 6 opakowań: pozycja w dziale Warzywa i owoce, można ją usunąć', async () => {
+    const { services, user } = await renderShopping();
+    await services.products.save(
+      aProduct({
+        id: 'banan',
+        name: 'Banan',
+        category: 'produce',
+        baseUnit: 'szt',
+        packageSize: 1,
+        packageLabel: '1 szt.',
+      }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Dodaj' }));
+    const picker = screen.getByRole('dialog', { name: 'Dodaj do listy' });
+    expect(
+      await within(picker).findByRole('button', { name: /Skyr naturalny.*Na liście/ }),
+    ).toBeInTheDocument();
+    await user.click(await within(picker).findByRole('button', { name: /^Banan/ }));
+
+    const sheet = screen.getByRole('dialog', { name: 'Banan' });
+    for (let i = 0; i < 5; i++) {
+      await user.click(within(sheet).getByRole('button', { name: 'Więcej opakowań' }));
+    }
+    await user.click(within(sheet).getByRole('button', { name: 'Dodaj do listy' }));
+
+    expect(await screen.findByText('Dodano do listy: Banan')).toBeInTheDocument();
+    const produce = await screen.findByRole('list', { name: 'Warzywa i owoce' });
+    expect(within(produce).getByRole('listitem')).toHaveTextContent(
+      'Banan6 opak. (~6 szt.) · dodane ręcznie',
+    );
+
+    await user.click(within(produce).getByRole('button', { name: 'Zmień liczbę: Banan' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Banan' })).getByRole('button', {
+        name: 'Usuń z listy',
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('list', { name: 'Warzywa i owoce' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('pozycje z planu nie mają „Usuń z listy”; staple i kupione — bez edycji', async () => {
+    const { user } = await renderShopping();
+    const meat = await screen.findByRole('list', { name: 'Mięso i ryby' });
+
+    expect(
+      within(section('Sosy i przyprawy')).queryByRole('button', { name: /Zmień liczbę/ }),
+    ).not.toBeInTheDocument();
+    await user.click(within(meat).getByRole('button', { name: 'Zmień liczbę: Pierś z kurczaka' }));
+    expect(
+      within(screen.getByRole('dialog')).queryByRole('button', { name: 'Usuń z listy' }),
+    ).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(within(meat).getByRole('checkbox'));
+    await waitFor(() => {
+      expect(within(meat).getByRole('checkbox')).toBeChecked();
+    });
+    expect(within(meat).queryByRole('button', { name: /Zmień liczbę/ })).not.toBeInTheDocument();
+  });
+});

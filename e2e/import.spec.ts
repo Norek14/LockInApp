@@ -143,4 +143,18 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
     'aria-pressed',
     'false',
   );
+
+  // US-7.3: ręczna pozycja spoza planu w swoim dziale.
+  await page.getByRole('link', { name: 'Zakupy' }).click();
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  const addPicker = page.getByRole('dialog', { name: 'Dodaj do listy' });
+  await addPicker.getByRole('searchbox', { name: 'Szukaj produktu' }).fill('banan');
+  await addPicker.getByRole('button', { name: /^Banan/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Banan' });
+  await sheet.getByRole('button', { name: 'Więcej opakowań' }).click();
+  await sheet.getByRole('button', { name: 'Dodaj do listy' }).click();
+  await expect(page.getByRole('list', { name: 'Warzywa i owoce' })).toContainText(
+    'Banan2 opak. (~240 g) · dodane ręcznie',
+  );
+  await expect(page.getByText(/^Zostało/)).toHaveText('Zostało 8 z 10');
 });

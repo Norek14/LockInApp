@@ -21,14 +21,17 @@ export const SHOPPING_CATEGORY_ORDER: readonly ProductCategory[] = [
 
 export interface ShoppingLine {
   readonly product: Product;
-  /** `plan` = brakuje do planu; `low` = „zawsze w domu” z flagą „kończy się”. */
-  readonly reason: 'plan' | 'low';
+  /**
+   * `plan` = brakuje do planu; `low` = „zawsze w domu” z flagą „kończy się”;
+   * `manual` = dodane ręcznie spoza planu (US-7.3).
+   */
+  readonly reason: 'plan' | 'low' | 'manual';
   /** Potrzebne na porcje pozostałe w planie (jednostka bazowa). */
   readonly needed: number;
   readonly inStock: number;
   /** Ile brakuje (needed − stan, min. 0). */
   readonly missing: number;
-  /** Opakowania do kupienia (z odhaczenia, jeśli pozycja jest odhaczona). */
+  /** Opakowania do kupienia: z odhaczenia albo ręcznej zmiany, inaczej wyliczone z braku. */
   readonly packages: number;
   readonly checked: boolean;
 }
@@ -48,8 +51,9 @@ export interface ShoppingInput {
 
 /**
  * Lista zakupów liczona w locie: potrzeba = Σ(porcje pozostałe × ilość na porcję) − stan,
- * w pełnych opakowaniach; plus staple z „kończy się”. Odhaczone pozycje zostają na liście
- * z zapisaną liczbą opakowań (po zakupie stan rośnie, a pozycja ma nie znikać).
+ * w pełnych opakowaniach; plus staple z „kończy się” i pozycje dodane ręcznie. Odhaczone
+ * pozycje zostają na liście z zapisaną liczbą opakowań (po zakupie stan rośnie, a pozycja
+ * ma nie znikać); ręcznie zmieniona liczba opakowań zastępuje wyliczoną.
  */
 export function shoppingList({
   items,
@@ -78,8 +82,9 @@ export function shoppingList({
   const lines = new Map<Id, ShoppingLine>();
   const checkedLine = (line: Omit<ShoppingLine, 'checked'>): ShoppingLine => {
     const check = checkById.get(line.product.id);
-    return check?.checkedAt !== undefined
-      ? { ...line, packages: check.packages, checked: true }
+    if (check?.checkedAt !== undefined) return { ...line, packages: check.packages, checked: true };
+    return check?.packagesEdited
+      ? { ...line, packages: check.packages, checked: false }
       : { ...line, checked: false };
   };
   for (const [productId, need] of needed) {
@@ -99,6 +104,22 @@ export function shoppingList({
     lines.set(
       product.id,
       checkedLine({ product, reason: 'low', needed: 0, inStock: 0, missing: 0, packages: 1 }),
+    );
+  }
+  // Dodane ręcznie, których nie ma z planu ani „kończy się”.
+  for (const check of checks) {
+    const product = productById.get(check.productId);
+    if (!check.manual || !product || lines.has(product.id)) continue;
+    lines.set(
+      product.id,
+      checkedLine({
+        product,
+        reason: 'manual',
+        needed: 0,
+        inStock: Math.max(0, stockById.get(product.id)?.quantity ?? 0),
+        missing: 0,
+        packages: check.packages,
+      }),
     );
   }
   // Odhaczone, których już nie ma w potrzebach (np. po zakupie stan pokrywa plan).

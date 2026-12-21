@@ -1,23 +1,58 @@
-import { Check, ShoppingBasket } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Check, Pencil, Plus, ShoppingBasket } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { togglePurchased } from '../../application/shopping/toggle-check';
 import { formatQuantity } from '../../domain/pantry';
+import type { Id, Product } from '../../domain/model';
 import type { ShoppingLine } from '../../domain/shopping';
 import { Screen } from '../components/Screen';
 import { useSelectedWeek } from '../plan/useSelectedWeek';
 import { WeekNav } from '../plan/WeekNav';
 import { CATEGORY_LABELS } from '../products/labels';
+import { ProductPicker } from '../recipes/ProductPicker';
 import { PLAN_PATH } from '../recipes/paths';
 import { useServices } from '../services/services-context';
+import { ShoppingItemSheet } from '../shopping/ShoppingItemSheet';
 import { useShoppingList, type ShoppingView } from '../shopping/useShoppingList';
 import { useToast } from '../toast/toast-context';
 
-/** Lista zakupów z planu i stanu spiżarni (US-7.1); odhaczenie = zakup do spiżarni (US-7.2). */
+type Sheet =
+  | { readonly kind: 'pick' }
+  | { readonly kind: 'add'; readonly product: Product }
+  | { readonly kind: 'edit'; readonly line: ShoppingLine };
+
+/**
+ * Lista zakupów z planu i stanu spiżarni (US-7.1); odhaczenie = zakup do spiżarni (US-7.2);
+ * zmiana liczby opakowań i ręczne pozycje (US-7.3).
+ */
 export function ShoppingScreen() {
   const { week, current, goTo } = useSelectedWeek();
   const view = useShoppingList(week);
+  const [sheet, setSheet] = useState<Sheet>();
+  const close = () => {
+    setSheet(undefined);
+  };
+  const onList = new Set(view?.sections.flatMap((s) => s.lines.map((l) => l.product.id)));
+
   return (
-    <Screen title="Zakupy">
+    <Screen
+      title="Zakupy"
+      action={
+        view && (
+          <button
+            type="button"
+            onClick={() => {
+              setSheet({ kind: 'pick' });
+            }}
+            className="flex min-h-11 items-center gap-1 px-2 font-semibold text-emerald-700 dark:text-emerald-400"
+          >
+            <Plus aria-hidden="true" className="size-5" />
+            Dodaj
+          </button>
+        )
+      }
+    >
       <div className="flex flex-col gap-4">
         <WeekNav week={week} current={current} onChange={goTo} />
         {view === undefined ? (
@@ -25,10 +60,68 @@ export function ShoppingScreen() {
             Liczę listę zakupów…
           </p>
         ) : (
-          <ShoppingContent view={view} week={week} current={current} />
+          <ShoppingContent
+            view={view}
+            week={week}
+            current={current}
+            onEdit={(line) => {
+              setSheet({ kind: 'edit', line });
+            }}
+          />
         )}
       </div>
+      {view && sheet?.kind === 'pick' && (
+        <ShoppingProductPicker
+          onList={onList}
+          onPick={(product) => {
+            setSheet({ kind: 'add', product });
+          }}
+          onClose={close}
+        />
+      )}
+      {view && sheet?.kind === 'add' && (
+        <ShoppingItemSheet
+          weekPlanId={view.plan.id}
+          product={sheet.product}
+          packages={1}
+          mode="add"
+          onClose={close}
+        />
+      )}
+      {view && sheet?.kind === 'edit' && (
+        <ShoppingItemSheet
+          weekPlanId={view.plan.id}
+          product={sheet.line.product}
+          packages={sheet.line.packages}
+          mode="edit"
+          removable={sheet.line.reason === 'manual'}
+          onClose={close}
+        />
+      )}
     </Screen>
+  );
+}
+
+function ShoppingProductPicker({
+  onList,
+  onPick,
+  onClose,
+}: {
+  readonly onList: ReadonlySet<Id>;
+  readonly onPick: (product: Product) => void;
+  readonly onClose: () => void;
+}) {
+  const { products } = useServices();
+  const all = useLiveQuery(() => products.list(), [products]);
+  return (
+    <ProductPicker
+      title="Dodaj do listy"
+      selectedLabel="Na liście"
+      products={all ?? []}
+      selected={onList}
+      onPick={onPick}
+      onClose={onClose}
+    />
   );
 }
 
@@ -36,10 +129,12 @@ function ShoppingContent({
   view,
   week,
   current,
+  onEdit,
 }: {
   readonly view: ShoppingView;
   readonly week: string;
   readonly current: string;
+  readonly onEdit: (line: ShoppingLine) => void;
 }) {
   const services = useServices();
   const toast = useToast();
@@ -115,7 +210,14 @@ function ShoppingContent({
             className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
           >
             {section.lines.map((line) => (
-              <ShoppingRow key={line.product.id} line={line} onToggle={() => void toggle(line)} />
+              <ShoppingRow
+                key={line.product.id}
+                line={line}
+                onToggle={() => void toggle(line)}
+                onEdit={() => {
+                  onEdit(line);
+                }}
+              />
             ))}
           </ul>
         </section>
@@ -132,6 +234,7 @@ function shoppingDetail(line: ShoppingLine): string {
   const amount = formatQuantity(packages * product.packageSize, product.baseUnit);
   const base = `${packs} (~${amount})`;
   if (line.checked) return `Kupione: ${base} — w spiżarni`;
+  if (line.reason === 'manual') return `${base} · dodane ręcznie`;
   return line.missing > 0
     ? `${base}, brakuje ${formatQuantity(line.missing, product.baseUnit)}`
     : base;
@@ -140,13 +243,17 @@ function shoppingDetail(line: ShoppingLine): string {
 function ShoppingRow({
   line,
   onToggle,
+  onEdit,
 }: {
   readonly line: ShoppingLine;
   readonly onToggle: () => void;
+  readonly onEdit: () => void;
 }) {
+  // Staple nie liczymy w opakowaniach; kupionej pozycji nie zmieniamy (najpierw odznacz).
+  const editable = !line.checked && line.reason !== 'low';
   return (
-    <li>
-      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-800">
+    <li className="flex items-center">
+      <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-4 active:bg-neutral-100 dark:active:bg-neutral-800">
         <input
           type="checkbox"
           checked={line.checked}
@@ -164,6 +271,18 @@ function ShoppingRow({
           </span>
         </span>
       </label>
+      {editable ? (
+        <button
+          type="button"
+          aria-label={`Zmień liczbę: ${line.product.name}`}
+          onClick={onEdit}
+          className="flex size-14 shrink-0 items-center justify-center text-neutral-500 active:bg-neutral-100 dark:active:bg-neutral-800"
+        >
+          <Pencil aria-hidden="true" className="size-5" />
+        </button>
+      ) : (
+        <span className="w-4 shrink-0" />
+      )}
     </li>
   );
 }

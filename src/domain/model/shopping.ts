@@ -6,5 +6,9 @@ export interface ShoppingCheck {
   readonly weekPlanId: Id;
   readonly productId: Id;
   readonly packages: number;
+  /** Liczbę opakowań ustawił użytkownik (US-7.3) — ma pierwszeństwo przed wyliczoną z planu. */
+  readonly packagesEdited?: true;
+  /** Pozycja dodana ręcznie, spoza planu (US-7.3). */
+  readonly manual?: true;
   readonly checkedAt?: Timestamp;
 }

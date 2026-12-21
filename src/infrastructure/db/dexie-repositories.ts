@@ -102,6 +102,7 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       save: async (check) => {
         await db.shoppingChecks.put(check);
       },
+      delete: (id) => db.shoppingChecks.delete(id),
     },
 
     settings: {

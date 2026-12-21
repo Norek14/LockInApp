@@ -152,4 +152,73 @@ describe('shoppingList', () => {
       ['ryz', 400, 2, 'plan', true],
     ]);
   });
+
+  describe('edycja listy (US-7.3)', () => {
+    const edited = (productId: string, packages: number, extra: Partial<ShoppingCheck> = {}) =>
+      ({
+        id: `c-${productId}`,
+        weekPlanId: 'w',
+        productId,
+        packages,
+        packagesEdited: true,
+        ...extra,
+      }) satisfies ShoppingCheck;
+
+    it('ręcznie zmieniona liczba opakowań zastępuje wyliczoną (1 → 2)', () => {
+      const sections = list(
+        [{ recipeId: 'butter', portions: 4 }],
+        [stock('kurczak', 300)],
+        [edited('kurczak', 2)],
+      );
+      expect(summary(sections)[0]).toEqual(['kurczak', 500, 2, 'plan', false]);
+    });
+
+    it('zapisane opakowania bez flagi edycji (np. po odznaczeniu) nie zmieniają wyliczenia', () => {
+      const plain: ShoppingCheck = {
+        id: 'c-kurczak',
+        weekPlanId: 'w',
+        productId: 'kurczak',
+        packages: 3,
+      };
+      const sections = list(
+        [{ recipeId: 'butter', portions: 4 }],
+        [stock('kurczak', 300)],
+        [plain],
+      );
+      expect(summary(sections)[0]).toEqual(['kurczak', 500, 1, 'plan', false]);
+    });
+
+    it('pozycja dodana ręcznie trafia do działu produktu, także bez planu', () => {
+      const banan = product({
+        id: 'banan',
+        name: 'Banan',
+        category: 'produce',
+        baseUnit: 'szt',
+        packageSize: 6,
+      });
+      const sections = shoppingList({
+        items: [],
+        ingredients: INGREDIENTS,
+        products: [...PRODUCTS, banan],
+        stocks: [],
+        checks: [edited('banan', 1, { manual: true })],
+      });
+      expect(sections.map((s) => s.category)).toEqual(['produce']);
+      expect(summary(sections)).toEqual([['banan', 0, 1, 'manual', false]]);
+    });
+
+    it('ręcznie dodany produkt, który jest już w planie, zostaje pozycją z planu', () => {
+      const sections = list(
+        [{ recipeId: 'butter', portions: 4 }],
+        [],
+        [edited('kurczak', 3, { manual: true })],
+      );
+      expect(summary(sections)[0]).toEqual(['kurczak', 800, 3, 'plan', false]);
+    });
+
+    it('odhaczona ręczna pozycja zostaje na liście jako kupiona', () => {
+      const sections = list([], [], [edited('ryz', 2, { manual: true, checkedAt: 5 })]);
+      expect(summary(sections)).toEqual([['ryz', 0, 2, 'manual', true]]);
+    });
+  });
 });

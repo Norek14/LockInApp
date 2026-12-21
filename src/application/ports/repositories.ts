@@ -78,6 +78,8 @@ export interface WeekPlanRepository {
 export interface ShoppingCheckRepository {
   listByPlan(weekPlanId: Id): Promise<ShoppingCheck[]>;
   save(check: ShoppingCheck): Promise<void>;
+  /** Tylko dla ręcznych pozycji bez zakupu (US-7.3) — odhaczenia z ruchami zostają. */
+  delete(id: Id): Promise<void>;
 }
 
 export interface SettingsRepository {

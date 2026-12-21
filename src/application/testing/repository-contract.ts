@@ -293,6 +293,24 @@ export function describeRepositoryContract(
           repos.shoppingChecks.save(aShoppingCheck({ weekPlanId: 'w1', productId: 'p1' })),
         );
       });
+
+      it('zapisuje flagi ręcznej pozycji i usuwa pozycję po id', async () => {
+        const manual = aShoppingCheck({
+          weekPlanId: 'w1',
+          productId: 'p2',
+          packages: 2,
+          packagesEdited: true,
+          manual: true,
+        });
+        const other = aShoppingCheck({ weekPlanId: 'w1', productId: 'p3' });
+        await repos.shoppingChecks.save(manual);
+        await repos.shoppingChecks.save(other);
+        expect(await repos.shoppingChecks.listByPlan('w1')).toContainEqual(manual);
+
+        await repos.shoppingChecks.delete(manual.id);
+
+        expect(await repos.shoppingChecks.listByPlan('w1')).toEqual([other]);
+      });
     });
 
     describe('settings', () => {

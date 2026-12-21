@@ -59,6 +59,9 @@ export async function togglePurchased(
       weekPlanId,
       productId,
       packages: checked ? packages : (existing?.packages ?? packages),
+      // Ręczne pozycje i zmieniona liczba opakowań (US-7.3) przeżywają odhaczanie.
+      ...(existing?.packagesEdited && { packagesEdited: true }),
+      ...(existing?.manual && { manual: true }),
       ...(checked && { checkedAt: services.clock.now() }),
     };
     await services.shoppingChecks.save(check);
