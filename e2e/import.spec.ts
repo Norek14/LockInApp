@@ -103,4 +103,13 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await expect(page.getByText('Plan na ten tydzień jest pusty')).toBeVisible();
   await page.getByRole('button', { name: 'Wróć do bieżącego tygodnia' }).click();
   await expect(item).toContainText('4 porcje');
+
+  // US-5.1: „Ugotowałem” — po imporcie spiżarnia jest pusta, więc panel ostrzega o brakach.
+  await item.getByRole('button', { name: 'Ugotowałem: Butter chicken proteinowy' }).click();
+  const cook = page.getByRole('dialog', { name: 'Ugotowałem: Butter chicken proteinowy' });
+  await expect(cook.getByRole('listitem').first()).toContainText('stan spadnie do 0');
+  await cook.getByRole('button', { name: 'Mniej ugotowanych porcji' }).click();
+  await cook.getByRole('button', { name: 'Ugotowałem 3 porcje' }).click();
+  await expect(page.getByText('Butter chicken proteinowy: ugotowano 3 porcje')).toBeVisible();
+  await expect(item).toContainText('3 z 4 ugotowanych');
 });

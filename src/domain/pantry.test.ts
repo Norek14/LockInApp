@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryStock, Product, RecipeIngredient } from './model';
-import { formatQuantity, pantryEntries, recipeConsumption } from './pantry';
+import { checkConsumption, formatQuantity, pantryEntries, recipeConsumption } from './pantry';
 
 const product = (id: string, isStaple = false) => ({ id, isStaple }) as Product;
 const stock = (productId: string, quantity: number, lowFlag = false): PantryStock => ({
@@ -57,5 +57,24 @@ describe('recipeConsumption', () => {
         4,
       ),
     ).toEqual([{ productId: 'kurczak', quantity: 800 }]);
+  });
+});
+
+describe('checkConsumption', () => {
+  it('liczy braki względem stanu', () => {
+    expect(
+      checkConsumption(
+        [
+          { productId: 'kurczak', quantity: 800 },
+          { productId: 'ryz', quantity: 400 },
+          { productId: 'jajka', quantity: 2 },
+        ],
+        [stock('kurczak', 1000), stock('ryz', 300)],
+      ),
+    ).toEqual([
+      { productId: 'kurczak', quantity: 800, available: 1000, missing: 0 },
+      { productId: 'ryz', quantity: 400, available: 300, missing: 100 },
+      { productId: 'jajka', quantity: 2, available: 0, missing: 2 },
+    ]);
   });
 });

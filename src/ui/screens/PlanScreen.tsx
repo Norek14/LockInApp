@@ -1,4 +1,12 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChefHat,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { MAX_PLAN_PORTIONS, setPlanItemPortions } from '../../application/plan/week-plan';
@@ -9,6 +17,7 @@ import { plural, portionsText } from '../../domain/shared/plural';
 import { addWeeks, isIsoDate, mondayOf, weekStart } from '../../domain/week';
 import { Screen } from '../components/Screen';
 import { Stepper } from '../components/Stepper';
+import { CookSheet } from '../plan/CookSheet';
 import { formatWeekRange } from '../plan/format';
 import { MacroBalanceCard } from '../plan/MacroBalanceCard';
 import { usePlanTargets } from '../plan/usePlanTargets';
@@ -96,7 +105,9 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
   const toast = useToast();
   const { search } = useLocation();
   const [picking, setPicking] = useState(false);
+  const [cooking, setCooking] = useState<string>();
   const { plan, entries } = view;
+  const cookingEntry = entries.find((e) => e.item.recipeId === cooking);
 
   const setPortions = async (recipeId: string, portions: number) => {
     const result = await setPlanItemPortions(services, {
@@ -173,6 +184,9 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
                     entry={entry}
                     back={`/plan${search}`}
                     onPortions={(portions) => setPortions(entry.item.recipeId, portions)}
+                    onCook={() => {
+                      setCooking(entry.item.recipeId);
+                    }}
                   />
                 ))}
               </ul>
@@ -186,12 +200,26 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
                   entry={entry}
                   back={`/plan${search}`}
                   onPortions={(portions) => setPortions(entry.item.recipeId, portions)}
+                  onCook={() => {
+                    setCooking(entry.item.recipeId);
+                  }}
                 />
               ))}
             </ul>
           )}
           {addButton}
         </div>
+      )}
+
+      {cookingEntry && (
+        <CookSheet
+          key={cookingEntry.item.id}
+          weekPlanId={plan.id}
+          entry={cookingEntry}
+          onClose={() => {
+            setCooking(undefined);
+          }}
+        />
       )}
 
       {picking && (
@@ -220,10 +248,12 @@ function PlanItemRow({
   entry,
   back,
   onPortions,
+  onCook,
 }: {
   readonly entry: PlanEntry;
   readonly back: string;
   readonly onPortions: (portions: number) => Promise<boolean>;
+  readonly onCook: () => void;
 }) {
   const { item, recipe, summary } = entry;
   const name = recipe?.name ?? 'Usunięty przepis';
@@ -277,9 +307,27 @@ function PlanItemRow({
             style={{ width: `${String(progress * 100)}%` }}
           />
         </div>
-        <p className="text-xs text-neutral-500">
-          {item.portionsDone} z {item.portions} ugotowanych
-        </p>
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <p className="text-xs text-neutral-500">
+            {item.portionsDone} z {item.portions} ugotowanych
+          </p>
+          {item.portionsDone < item.portions ? (
+            <button
+              type="button"
+              aria-label={`Ugotowałem: ${name}`}
+              onClick={onCook}
+              className="-mr-2 flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+            >
+              <ChefHat aria-hidden="true" className="size-5" />
+              Ugotowałem
+            </button>
+          ) : (
+            <span className="flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+              <Check aria-hidden="true" className="size-4" />
+              Ugotowane
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">

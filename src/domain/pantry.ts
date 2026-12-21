@@ -62,3 +62,22 @@ export function recipeConsumption(
     return product && !product.isStaple && total > 0 ? [{ productId, quantity: total }] : [];
   });
 }
+
+export interface ConsumptionLine extends Consumption {
+  /** Stan w spiżarni przed zużyciem. */
+  readonly available: number;
+  /** Ile brakuje (stan zostanie przycięty do 0). */
+  readonly missing: number;
+}
+
+/** Zestawia zużycie ze stanem: czego zabraknie (US-5.1; pełne ostrzeżenie — US-5.4). */
+export function checkConsumption(
+  consumption: readonly Consumption[],
+  stocks: readonly PantryStock[],
+): ConsumptionLine[] {
+  const byProduct = new Map(stocks.map((s) => [s.productId, s.quantity]));
+  return consumption.map((c) => {
+    const available = Math.max(0, byProduct.get(c.productId) ?? 0);
+    return { ...c, available, missing: Math.max(0, c.quantity - available) };
+  });
+}
