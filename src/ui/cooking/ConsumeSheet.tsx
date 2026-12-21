@@ -2,7 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { Id, Product } from '../../domain/model';
-import { checkConsumption, formatQuantity, recipeConsumption } from '../../domain/pantry';
+import {
+  checkConsumption,
+  formatQuantity,
+  missingIngredients,
+  missingText,
+  recipeConsumption,
+} from '../../domain/pantry';
 import { portionsText } from '../../domain/shared/plural';
 import { BottomSheet } from '../components/BottomSheet';
 import { Stepper } from '../components/Stepper';
@@ -72,6 +78,20 @@ export function ConsumeSheet({
           format={portionsText}
         />
       </div>
+
+      {preview && preview.missing.length > 0 && (
+        <div
+          role="note"
+          aria-label="Braki w spiżarni"
+          className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+        >
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <p>
+            <span className="font-semibold">{missingText(preview.missing)}</span>. Możesz mimo to
+            potwierdzić — stan spadnie do 0, a różnica zapisze się jako korekta.
+          </p>
+        </div>
+      )}
 
       {preview && (
         <section aria-label="Zejdzie ze spiżarni" className="flex flex-col gap-2">
@@ -146,6 +166,10 @@ function useConsumptionPreview(recipeId: Id, portions: number) {
     const staples = ingredients
       .flatMap((i) => byId.get(i.productId) ?? [])
       .filter((p) => p.isStaple);
-    return { lines, staples };
+    return {
+      lines,
+      staples,
+      missing: missingIngredients(ingredients, products, portions, stocks),
+    };
   }, [services, recipeId, portions]);
 }

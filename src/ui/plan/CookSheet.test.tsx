@@ -89,6 +89,10 @@ describe('„Ugotowałem” w planie (US-5.1)', () => {
     expect(
       await within(sheet()).findByRole('listitem', { name: 'Pierś z kurczaka' }),
     ).toHaveTextContent('W spiżarni 300 g — stan spadnie do 0');
+    // US-5.4: zbiorcze ostrzeżenie z backlogu (4 porcje × 200 g = 800 g, w spiżarni 300 g).
+    expect(within(sheet()).getByRole('note', { name: 'Braki w spiżarni' })).toHaveTextContent(
+      'Brakuje: Pierś z kurczaka 500 g. Możesz mimo to potwierdzić',
+    );
 
     await user.click(within(sheet()).getByRole('button', { name: 'Ugotowałem 4 porcje' }));
     expect(await screen.findByText('Butter chicken: ugotowano 4 porcje')).toBeInTheDocument();

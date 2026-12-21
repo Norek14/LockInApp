@@ -81,3 +81,32 @@ export function checkConsumption(
     return { ...c, available, missing: Math.max(0, c.quantity - available) };
   });
 }
+
+export interface MissingIngredient {
+  readonly product: Product;
+  /** Ile brakuje w jednostce bazowej (> 0). */
+  readonly missing: number;
+}
+
+/**
+ * Czego zabraknie do ugotowania `portions` porcji (US-5.4) — alfabetycznie po nazwie.
+ * Produkty „zawsze w domu” nie są liczone, więc nigdy nie brakuje.
+ */
+export function missingIngredients(
+  ingredients: readonly RecipeIngredient[],
+  products: readonly Product[],
+  portions: number,
+  stocks: readonly PantryStock[],
+): MissingIngredient[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return checkConsumption(recipeConsumption(ingredients, products, portions), stocks)
+    .flatMap(({ productId, missing }) => {
+      const product = byId.get(productId);
+      return product && missing > 0 ? [{ product, missing }] : [];
+    })
+    .sort((a, b) => a.product.name.localeCompare(b.product.name, 'pl'));
+}
+
+/** „Brakuje: Pierś z kurczaka 500 g, Ryż 100 g”. */
+export const missingText = (items: readonly MissingIngredient[]): string =>
+  `Brakuje: ${items.map(({ product, missing }) => `${product.name} ${formatQuantity(missing, product.baseUnit)}`).join(', ')}`;

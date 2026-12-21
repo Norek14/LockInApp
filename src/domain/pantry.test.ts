@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryStock, Product, RecipeIngredient } from './model';
-import { checkConsumption, formatQuantity, pantryEntries, recipeConsumption } from './pantry';
+import {
+  checkConsumption,
+  formatQuantity,
+  missingIngredients,
+  missingText,
+  pantryEntries,
+  recipeConsumption,
+} from './pantry';
 
 const product = (id: string, isStaple = false) => ({ id, isStaple }) as Product;
 const stock = (productId: string, quantity: number, lowFlag = false): PantryStock => ({
@@ -76,5 +83,37 @@ describe('checkConsumption', () => {
       { productId: 'ryz', quantity: 400, available: 300, missing: 100 },
       { productId: 'jajka', quantity: 2, available: 0, missing: 2 },
     ]);
+  });
+});
+
+describe('missingIngredients (US-5.4)', () => {
+  const named = (id: string, name: string, extra: Partial<Product> = {}) =>
+    ({ id, name, baseUnit: 'g', isStaple: false, ...extra }) as Product;
+  const products = [
+    named('kurczak', 'Pierś z kurczaka'),
+    named('ryz', 'Ryż'),
+    named('oliwa', 'Oliwa', { isStaple: true }),
+  ];
+  const ingredients: RecipeIngredient[] = [
+    { id: 'a', recipeId: 'r', productId: 'ryz', quantity: 50 },
+    { id: 'b', recipeId: 'r', productId: 'kurczak', quantity: 200 },
+    { id: 'c', recipeId: 'r', productId: 'oliwa', quantity: 10 },
+  ];
+
+  it('300 g kurczaka, przepis 800 g na 4 porcje → „Brakuje: Pierś z kurczaka 500 g”', () => {
+    const missing = missingIngredients(ingredients, products, 4, [
+      stock('kurczak', 300),
+      stock('ryz', 1000),
+    ]);
+    expect(missing.map((m) => [m.product.id, m.missing])).toEqual([['kurczak', 500]]);
+    expect(missingText(missing)).toBe('Brakuje: Pierś z kurczaka 500 g');
+  });
+
+  it('kilka braków alfabetycznie; staple nigdy; pełny stan → pusto', () => {
+    const missing = missingIngredients(ingredients, products, 4, []);
+    expect(missingText(missing)).toBe('Brakuje: Pierś z kurczaka 800 g, Ryż 200 g');
+    expect(
+      missingIngredients(ingredients, products, 1, [stock('kurczak', 200), stock('ryz', 50)]),
+    ).toEqual([]);
   });
 });
