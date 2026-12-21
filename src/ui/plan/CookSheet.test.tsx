@@ -73,7 +73,7 @@ describe('„Ugotowałem” w planie (US-5.1)', () => {
     expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 400 });
 
     await user.click(within(row()).getByRole('button', { name: 'Ugotowałem: Butter chicken' }));
-    await user.click(within(sheet()).getByRole('button', { name: 'Ugotowałem 1 porcja' }));
+    await user.click(within(sheet()).getByRole('button', { name: 'Ugotowałem 1 porcję' }));
     expect(await within(row()).findByText('Ugotowane')).toBeInTheDocument();
     expect(
       within(row()).queryByRole('button', { name: 'Ugotowałem: Butter chicken' }),

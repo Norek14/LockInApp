@@ -1,4 +1,13 @@
-import { Clock, Pencil, Refrigerator, Snowflake, Sun, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  Pencil,
+  Refrigerator,
+  Snowflake,
+  Sun,
+  TriangleAlert,
+  UtensilsCrossed,
+} from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { ZERO_MACROS, type Macros } from '../../domain/macros';
 import type { Product } from '../../domain/model';
@@ -12,6 +21,7 @@ import {
   type ScaledIngredient,
 } from '../../domain/recipe-scaling';
 import { Screen } from '../components/Screen';
+import { EatSheet } from '../cooking/EatSheet';
 import { Stepper } from '../components/Stepper';
 import { UNIT_LABELS } from '../products/labels';
 import { formatNumber, RECIPE_CATEGORY_LABELS, servingsLabel, TASTE_LABELS } from './labels';
@@ -68,6 +78,7 @@ export function RecipeDetailsScreen() {
 function RecipeDetails({ data }: { readonly data: RecipeDetailsData }) {
   const { recipe, ingredients, products } = data;
   const keepsScreenOn = useKeepScreenOn();
+  const [eating, setEating] = useState(false);
   // Liczba porcji w adresie: przetrwa przeładowanie i wygaszenie aplikacji w tle.
   const [params, setParams] = useSearchParams();
   const state: unknown = useLocation().state;
@@ -119,6 +130,25 @@ function RecipeDetails({ data }: { readonly data: RecipeDetailsData }) {
       )}
 
       <MacroCard perServing={perServing} servings={servings} />
+
+      <button
+        type="button"
+        onClick={() => {
+          setEating(true);
+        }}
+        className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-600 font-semibold text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+      >
+        <UtensilsCrossed aria-hidden="true" className="size-5" />
+        Zjadłem
+      </button>
+      {eating && (
+        <EatSheet
+          recipe={recipe}
+          onClose={() => {
+            setEating(false);
+          }}
+        />
+      )}
 
       {missing > 0 && (
         <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">

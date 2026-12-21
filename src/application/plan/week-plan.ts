@@ -1,6 +1,6 @@
 import type { Id, IsoDate, WeekPlan, WeekPlanItem } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
-import { portionsText } from '../../domain/shared/plural';
+import { portionsAccusative } from '../../domain/shared/plural';
 import { err, ok, type Result } from '../../domain/shared/result';
 import { isIsoDate, mondayOf } from '../../domain/week';
 import type { AppServices } from '../services';
@@ -87,5 +87,5 @@ export async function setPlanItemPortions(
 const tooFew = (done: number): Result<never, DomainError> =>
   err({
     code: 'PLAN_BELOW_COOKED',
-    message: `Ugotowano już ${portionsText(done)} — mniej się nie da`,
+    message: `Ugotowano już ${portionsAccusative(done)} — mniej się nie da`,
   });

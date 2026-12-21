@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plural, portionsText } from './plural';
+import { plural, portionsAccusative, portionsText } from './plural';
 
 describe('plural', () => {
   it('odmienia po polsku', () => {
@@ -20,5 +20,15 @@ describe('plural', () => {
       '122 porcje',
     ]);
     expect(plural(3, 'przepis', 'przepisy', 'przepisów')).toBe('przepisy');
+  });
+
+  it('biernik: „zjadłem 1 porcję”', () => {
+    expect([1, 2, 5, 21, 22].map(portionsAccusative)).toEqual([
+      '1 porcję',
+      '2 porcje',
+      '5 porcji',
+      '21 porcji',
+      '22 porcje',
+    ]);
   });
 });

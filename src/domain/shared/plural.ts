@@ -11,3 +11,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
 /** „4 porcje”, „1 porcja”, „12 porcji”. */
 export const portionsText = (n: number): string =>
   `${String(n)} ${plural(n, 'porcja', 'porcje', 'porcji')}`;
+
+/** Biernik („zjadłem …”): „1 porcję”, „4 porcje”, „12 porcji”. */
+export const portionsAccusative = (n: number): string =>
+  `${String(n)} ${plural(n, 'porcję', 'porcje', 'porcji')}`;

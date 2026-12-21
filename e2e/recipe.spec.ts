@@ -41,5 +41,25 @@ test('nowy przepis z produktem dodanym w pickerze, potem edycja (US-3.3)', async
   await expect(ingredients).toContainText('4 szt.');
 
   await page.getByRole('link', { name: 'Wróć' }).click();
-  await expect(page.getByRole('list', { name: 'Przepisy' })).toContainText('336 kcal');
+  const recipes = page.getByRole('list', { name: 'Przepisy' });
+  await expect(recipes).toContainText('336 kcal');
+
+  // US-5.2: „Zjadłem” z karty — 4 jajka schodzą ze stanu (10 → 6 szt.).
+  await page.getByRole('link', { name: 'Spiżarnia' }).click();
+  await page.getByRole('button', { name: /^Pokaż puste/ }).click();
+  await page.getByRole('button', { name: 'Zmień stan: Jajka L' }).click();
+  const stock = page.getByRole('dialog', { name: 'Jajka L' });
+  await stock.getByLabel('Stan (szt.)').fill('10');
+  await stock.getByRole('button', { name: 'Zapisz stan' }).click();
+  await expect(page.getByText('Jajka L: 10 szt.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Przepisy' }).click();
+  await recipes.getByRole('button', { name: 'Zjadłem: Jajecznica' }).click();
+  const eat = page.getByRole('dialog', { name: 'Zjadłem: Jajecznica' });
+  await expect(eat.getByRole('listitem', { name: 'Jajka L' })).toContainText('−4 szt.');
+  await eat.getByRole('button', { name: 'Zjadłem 1 porcję' }).click();
+  await expect(page.getByText('Jajecznica: zjedzono 1 porcję')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Spiżarnia' }).click();
+  await expect(page.getByRole('button', { name: 'Zmień stan: Jajka L' })).toHaveText('6 szt.');
 });

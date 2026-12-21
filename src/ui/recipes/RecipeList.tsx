@@ -1,14 +1,14 @@
 import {
   BookOpen,
   ChevronDown,
-  ChevronRight,
   Clock,
   Search,
   Snowflake,
   TriangleAlert,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   RECIPE_CATEGORIES,
@@ -32,6 +32,7 @@ import {
   TASTE_LABELS,
   TIME_LIMITS,
 } from './labels';
+import { EatSheet } from '../cooking/EatSheet';
 import { backState, recipePath } from './paths';
 
 const oneOf =
@@ -58,6 +59,8 @@ export function RecipeList({ summaries }: { readonly summaries: readonly RecipeS
   const freezable = params.get('mrozenie') === '1';
   const maxMinutes = readTime(params.get('czas'));
   const sort = readSort(params.get('sort')) ?? 'name';
+  const [eatingId, setEatingId] = useState<string>();
+  const eating = summaries.find((s) => s.recipe.id === eatingId)?.recipe;
 
   const update = (changes: Partial<Record<Param, string | undefined>>) => {
     setParams(
@@ -238,9 +241,21 @@ export function RecipeList({ summaries }: { readonly summaries: readonly RecipeS
               summary={summary}
               showDensity={sort === 'protein_density'}
               search={search}
+              onEat={() => {
+                setEatingId(summary.recipe.id);
+              }}
             />
           ))}
         </ul>
+      )}
+      {eating && (
+        <EatSheet
+          key={eating.id}
+          recipe={eating}
+          onClose={() => {
+            setEatingId(undefined);
+          }}
+        />
       )}
     </div>
   );
@@ -250,19 +265,21 @@ function RecipeCard({
   summary,
   showDensity,
   search,
+  onEat,
 }: {
   readonly summary: RecipeSummary;
   readonly showDensity: boolean;
   readonly search: string;
+  readonly onEat: () => void;
 }) {
   const { recipe, missingProducts } = summary;
   const macros = roundMacros(summary.macros);
   return (
-    <li>
+    <li className="flex overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-neutral-900">
       <Link
         to={recipePath(recipe.id)}
         state={backState(search)}
-        className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm active:bg-neutral-100 dark:bg-neutral-900 dark:active:bg-neutral-800"
+        className="flex min-w-0 flex-1 items-center gap-2 py-3 pl-4 active:bg-neutral-100 dark:active:bg-neutral-800"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-baseline justify-between gap-3">
@@ -300,8 +317,16 @@ function RecipeCard({
             )}
           </p>
         </div>
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
       </Link>
+      <button
+        type="button"
+        aria-label={`Zjadłem: ${recipe.name}`}
+        onClick={onEat}
+        className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 text-xs font-medium text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+      >
+        <UtensilsCrossed aria-hidden="true" className="size-5" />
+        Zjadłem
+      </button>
     </li>
   );
 }
