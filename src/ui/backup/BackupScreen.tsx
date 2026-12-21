@@ -6,9 +6,10 @@ import { useServices } from '../services/services-context';
 import { MORE_PATH } from '../settings/paths';
 import { useToast } from '../toast/toast-context';
 import { formatBackupDateTime } from './format';
+import { RestoreSection } from './RestoreSection';
 import { useLastBackupAt } from './useLastBackupAt';
 
-/** Kopia zapasowa (`/wiecej/kopia`) — US-8.1. */
+/** Kopia zapasowa (`/wiecej/kopia`) — eksport (US-8.1) i przywracanie (US-8.2). */
 export function BackupScreen() {
   const services = useServices();
   const toast = useToast();
@@ -59,6 +60,7 @@ export function BackupScreen() {
             {exporting ? 'Przygotowuję kopię…' : 'Eksportuj kopię'}
           </button>
         </section>
+        <RestoreSection />
       </div>
     </Screen>
   );
