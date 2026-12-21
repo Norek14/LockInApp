@@ -50,6 +50,59 @@ export interface ShoppingInput {
 }
 
 /**
+ * Ile produktów (bez „zawsze w domu”) potrzeba na porcje pozostałe w planie:
+ * Σ(porcje pozostałe × ilość na porcję), w jednostce bazowej.
+ */
+export function plannedNeeds({
+  items,
+  ingredients,
+  products,
+}: Pick<ShoppingInput, 'items' | 'ingredients' | 'products'>): Map<Id, number> {
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const remaining = new Map<Id, number>();
+  for (const item of items) {
+    const left = Math.max(0, item.portions - item.portionsDone);
+    if (left > 0) remaining.set(item.recipeId, (remaining.get(item.recipeId) ?? 0) + left);
+  }
+  const needed = new Map<Id, number>();
+  for (const ingredient of ingredients) {
+    const portions = remaining.get(ingredient.recipeId) ?? 0;
+    const product = productById.get(ingredient.productId);
+    if (portions === 0 || !product || product.isStaple) continue;
+    needed.set(product.id, (needed.get(product.id) ?? 0) + portions * ingredient.quantity);
+  }
+  return needed;
+}
+
+export interface StockCheckItem {
+  readonly product: Product;
+  /** Potrzebne na porcje pozostałe w planie. */
+  readonly needed: number;
+  /** Stan w spiżarni według aplikacji. */
+  readonly inStock: number;
+}
+
+/**
+ * Produkty do „Kontroli przed zakupami” (US-4.4): potrzebne w planie, bez „zawsze w domu”,
+ * w kolejności działów sklepu, potem alfabetycznie.
+ */
+export function stockCheckItems(
+  input: Pick<ShoppingInput, 'items' | 'ingredients' | 'products' | 'stocks'>,
+): StockCheckItem[] {
+  const needed = plannedNeeds(input);
+  const stockById = new Map(input.stocks.map((s) => [s.productId, s.quantity]));
+  const order = (p: Product) => SHOPPING_CATEGORY_ORDER.indexOf(p.category);
+  return input.products
+    .filter((p) => (needed.get(p.id) ?? 0) > 0)
+    .sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'pl'))
+    .map((product) => ({
+      product,
+      needed: needed.get(product.id) ?? 0,
+      inStock: Math.max(0, stockById.get(product.id) ?? 0),
+    }));
+}
+
+/**
  * Lista zakupów liczona w locie: potrzeba = Σ(porcje pozostałe × ilość na porcję) − stan,
  * w pełnych opakowaniach; plus staple z „kończy się” i pozycje dodane ręcznie. Odhaczone
  * pozycje zostają na liście z zapisaną liczbą opakowań (po zakupie stan rośnie, a pozycja
@@ -66,18 +119,7 @@ export function shoppingList({
   const stockById = new Map(stocks.map((s) => [s.productId, s]));
   const checkById = new Map(checks.map((c) => [c.productId, c]));
 
-  const remaining = new Map<Id, number>();
-  for (const item of items) {
-    const left = Math.max(0, item.portions - item.portionsDone);
-    if (left > 0) remaining.set(item.recipeId, (remaining.get(item.recipeId) ?? 0) + left);
-  }
-  const needed = new Map<Id, number>();
-  for (const ingredient of ingredients) {
-    const portions = remaining.get(ingredient.recipeId) ?? 0;
-    const product = productById.get(ingredient.productId);
-    if (portions === 0 || !product || product.isStaple) continue;
-    needed.set(product.id, (needed.get(product.id) ?? 0) + portions * ingredient.quantity);
-  }
+  const needed = plannedNeeds({ items, ingredients, products });
 
   const lines = new Map<Id, ShoppingLine>();
   const checkedLine = (line: Omit<ShoppingLine, 'checked'>): ShoppingLine => {

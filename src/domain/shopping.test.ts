@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryStock, Product, RecipeIngredient, ShoppingCheck } from './model';
-import { shoppingList, type ShoppingSection } from './shopping';
+import { shoppingList, stockCheckItems, type ShoppingSection } from './shopping';
 
 const product = (overrides: Partial<Product> & Pick<Product, 'id'>): Product => ({
   slug: overrides.id,
@@ -220,5 +220,23 @@ describe('shoppingList', () => {
       const sections = list([], [], [edited('ryz', 2, { manual: true, checkedAt: 5 })]);
       expect(summary(sections)).toEqual([['ryz', 0, 2, 'manual', true]]);
     });
+  });
+});
+
+describe('stockCheckItems (US-4.4)', () => {
+  it('produkty potrzebne w planie, bez staple, działami sklepu; ze stanem i potrzebą', () => {
+    const items = stockCheckItems({
+      items: [
+        { recipeId: 'butter', portions: 4, portionsDone: 1 },
+        { recipeId: 'omlet', portions: 2, portionsDone: 2 },
+      ],
+      ingredients: INGREDIENTS,
+      products: PRODUCTS,
+      stocks: [stock('ryz', 500), stock('kurczak', -5)],
+    });
+    expect(items.map((i) => [i.product.id, i.needed, i.inStock])).toEqual([
+      ['kurczak', 600, 0],
+      ['ryz', 300, 500],
+    ]);
   });
 });

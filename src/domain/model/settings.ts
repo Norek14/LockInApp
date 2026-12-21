@@ -15,6 +15,8 @@ export interface Settings {
   readonly lastBackupAt: Timestamp;
   /** Do kiedy baner „Zrób kopię zapasową” jest odłożony (US-8.3). */
   readonly backupReminderSnoozedUntil: Timestamp;
+  /** Koniec ostatniej „Kontroli przed zakupami” (US-4.4). */
+  readonly lastStockCheckAt: Timestamp;
   readonly importVersion: string;
 }
 

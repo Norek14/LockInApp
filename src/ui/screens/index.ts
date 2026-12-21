@@ -5,6 +5,7 @@ import { ProductFormScreen } from '../products/ProductFormScreen';
 import { RecipeDetailsScreen } from '../recipes/RecipeDetailsScreen';
 import { RecipeFormScreen } from '../recipes/RecipeFormScreen';
 import { TargetsScreen } from '../settings/TargetsScreen';
+import { StockCheckScreen } from '../shopping/StockCheckScreen';
 import { MoreScreen } from './MoreScreen';
 import { PantryScreen } from './PantryScreen';
 import { PlanScreen } from './PlanScreen';
@@ -23,4 +24,5 @@ export const defaultScreens: ScreenMap = {
   recipeDetails: RecipeDetailsScreen,
   recipeForm: RecipeFormScreen,
   targets: TargetsScreen,
+  stockCheck: StockCheckScreen,
 };

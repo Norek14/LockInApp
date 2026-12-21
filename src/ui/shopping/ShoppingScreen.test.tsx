@@ -270,3 +270,58 @@ describe('Udostępnienie listy (US-7.4)', () => {
     expect(await screen.findByText('Skopiowano listę do schowka')).toBeInTheDocument();
   });
 });
+
+describe('Kontrola przed zakupami (US-4.4)', () => {
+  it('karty „Zgadza się” / faktyczna ilość; lista przeliczona, data kontroli widoczna', async () => {
+    const { services, user } = await renderShopping();
+    const link = await screen.findByRole('link', { name: /Kontrola przed zakupami/ });
+    await waitFor(() => {
+      expect(link).toHaveTextContent('Sprawdź stan produktów z planu');
+    });
+    await user.click(link);
+
+    // Tylko produkty z planu bez „zawsze w domu”, działami sklepu.
+    const card = () => screen.getByRole('region', { name: /./ });
+    expect(await screen.findByRole('heading', { name: 'Pierś z kurczaka' })).toBeInTheDocument();
+    expect(screen.getByText('Produkt 1 z 2')).toBeInTheDocument();
+    expect(card()).toHaveTextContent('W aplikacji: 300 g · na plan: 800 g');
+    await user.click(screen.getByRole('button', { name: 'Zgadza się' }));
+
+    expect(await screen.findByRole('heading', { name: 'Skyr naturalny' })).toBeInTheDocument();
+    const field = screen.getByLabelText('Faktycznie mam (g)');
+    await user.type(field, '1,5');
+    await user.click(screen.getByRole('button', { name: 'Zapisz ilość' }));
+    expect(field).toHaveAccessibleDescription('Wpisz liczbę całkowitą');
+    await user.clear(field);
+    await user.type(field, '450');
+    await user.click(screen.getByRole('button', { name: 'Zapisz ilość' }));
+
+    expect(await screen.findByText('Kontrola zakończona: 1 korekta')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Zakupy' })).toBeInTheDocument();
+    const after = await screen.findByRole('link', { name: /Kontrola przed zakupami/ });
+    await waitFor(() => {
+      expect(after).toHaveTextContent(/Ostatnia: 24 grudnia 2026/);
+    });
+    // Skyr: 450 g pokrywa 400 g z planu — znika z listy.
+    expect(screen.queryByRole('list', { name: 'Nabiał i jajka' })).not.toBeInTheDocument();
+    const movements = await services.stockMovements.listByProduct('skyr');
+    expect(movements.map((m) => [m.reason, m.delta])).toEqual([['ADJUST', 450]]);
+    expect(await services.stockMovements.listByProduct('kurczak')).toHaveLength(1);
+  });
+
+  it('„Poprzedni produkt” pozwala poprawić odpowiedź przed zapisem', async () => {
+    const { services, user } = await renderShopping();
+    await user.click(await screen.findByRole('link', { name: /Kontrola przed zakupami/ }));
+    await user.type(await screen.findByLabelText('Faktycznie mam (g)'), '100');
+    await user.click(screen.getByRole('button', { name: 'Zapisz ilość' }));
+    await user.click(await screen.findByRole('button', { name: 'Poprzedni produkt' }));
+
+    const field = await screen.findByLabelText('Faktycznie mam (g)');
+    expect(field).toHaveValue('100');
+    await user.click(screen.getByRole('button', { name: 'Zgadza się' }));
+    await user.click(await screen.findByRole('button', { name: 'Zgadza się' }));
+
+    expect(await screen.findByText('Kontrola zakończona — stan się zgadza')).toBeInTheDocument();
+    expect((await services.pantryStock.get('kurczak'))?.quantity).toBe(300);
+  });
+});

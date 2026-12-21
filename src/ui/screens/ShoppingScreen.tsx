@@ -15,6 +15,7 @@ import { ProductPicker } from '../recipes/ProductPicker';
 import { PLAN_PATH } from '../recipes/paths';
 import { useServices } from '../services/services-context';
 import { ShoppingItemSheet } from '../shopping/ShoppingItemSheet';
+import { StockCheckLink } from '../shopping/StockCheckLink';
 import { packagesAmount, shoppingListText } from '../shopping/shopping-text';
 import { useShoppingList, type ShoppingView } from '../shopping/useShoppingList';
 import { useToast } from '../toast/toast-context';
@@ -57,6 +58,9 @@ export function ShoppingScreen() {
     >
       <div className="flex flex-col gap-4">
         <WeekNav week={week} current={current} onChange={goTo} />
+        {view !== undefined && view.plannedRecipes > 0 && (
+          <StockCheckLink week={week} current={current} />
+        )}
         {view === undefined ? (
           <p role="status" className="py-8 text-center text-neutral-500">
             Liczę listę zakupów…
