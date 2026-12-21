@@ -47,6 +47,8 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - Zapisy do kilku tabel zawsze w `unitOfWork.run`; w środku `await` tylko na repozytoriach.
 - Zmiana schematu = nowa pozycja w `schemaVersions` (`schema.ts`) + test wg szablonu `migrations.test.ts`.
   Istniejących wersji nie edytujemy.
+- Kopie zapasowe: port `BackupStore` (`readAll` / `migrate` / `replaceAll`). Nowa tabela = dopisz ją do
+  `BackupTables` (`ports/backup.ts`), obu implementacji i schematu walidacji kopii.
 
 ## Import z arkusza
 

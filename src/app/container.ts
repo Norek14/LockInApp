@@ -1,6 +1,7 @@
 import type { AppServices } from '../application/services';
 import {
   browserEnvironment,
+  browserFileSaver,
   browserStoragePersistence,
   browserWakeLock,
 } from '../infrastructure/browser';
@@ -19,5 +20,6 @@ export function createServices(db: LockInDb = new LockInDb()): AppServices {
     environment: browserEnvironment,
     wakeLock: browserWakeLock,
     csv: papaCsvParser,
+    files: browserFileSaver,
   };
 }

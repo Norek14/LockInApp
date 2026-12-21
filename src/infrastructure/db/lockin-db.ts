@@ -30,9 +30,13 @@ export class LockInDb extends Dexie {
   declare shoppingChecks: EntityTable<ShoppingCheck, 'id'>;
   declare settings: EntityTable<SettingRow, 'key'>;
 
+  /** Historia schematu, z którą otwarto bazę (kopie zapasowe migrują nią starsze pliki). */
+  readonly schemaHistory: readonly SchemaVersion[];
+
   /** `versions` nadpisywane tylko w testach migracji. */
   constructor(name = DEFAULT_DB_NAME, versions: readonly SchemaVersion[] = schemaVersions) {
     super(name);
+    this.schemaHistory = versions;
     for (const { version, stores, upgrade } of versions) {
       const v = this.version(version).stores(stores);
       if (upgrade) v.upgrade(upgrade);

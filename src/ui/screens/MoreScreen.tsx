@@ -1,14 +1,17 @@
-import { ChevronRight, FileUp, Target } from 'lucide-react';
+import { ChevronRight, DatabaseBackup, FileUp, Target } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { plural } from '../../domain/shared/plural';
 import { Screen } from '../components/Screen';
 import { useSavedTargets } from '../plan/usePlanTargets';
-import { TARGETS_PATH } from '../settings/paths';
+import { formatBackupDate } from '../backup/format';
+import { useLastBackupAt } from '../backup/useLastBackupAt';
+import { BACKUP_PATH, TARGETS_PATH } from '../settings/paths';
 import { StorageStatusCard } from '../storage/StorageStatusCard';
 
 export function MoreScreen() {
   const saved = useSavedTargets();
+  const lastBackupAt = useLastBackupAt();
   const summary =
     saved &&
     `${String(saved.targets.kcal)} kcal · B ${String(saved.targets.protein)} · W ${String(saved.targets.carbs)} · T ${String(saved.targets.fat)} · ${String(saved.mealsPerDay)} ${plural(saved.mealsPerDay, 'posiłek', 'posiłki', 'posiłków')}`;
@@ -30,6 +33,18 @@ export function MoreScreen() {
           <h2 id="data-heading" className="text-sm font-semibold text-neutral-500 uppercase">
             Dane
           </h2>
+          <MoreLink
+            to={BACKUP_PATH}
+            icon={<DatabaseBackup aria-hidden="true" className="size-6 text-emerald-600" />}
+            label="Kopia zapasowa"
+            detail={
+              lastBackupAt === undefined
+                ? undefined
+                : lastBackupAt === null
+                  ? 'Jeszcze nie zrobiona'
+                  : `Ostatnia: ${formatBackupDate(lastBackupAt)}`
+            }
+          />
           <MoreLink
             to="/wiecej/import"
             icon={<FileUp aria-hidden="true" className="size-6 text-emerald-600" />}

@@ -12,6 +12,7 @@ import type {
   WeekPlan,
   WeekPlanItem,
 } from '../../domain/model';
+import type { BackupStore } from './backup';
 
 /**
  * Repozytoria zwracają kopie encji; `save` to upsert po kluczu głównym.
@@ -92,4 +93,5 @@ export interface Repositories {
   readonly weekPlans: WeekPlanRepository;
   readonly shoppingChecks: ShoppingCheckRepository;
   readonly settings: SettingsRepository;
+  readonly backup: BackupStore;
 }

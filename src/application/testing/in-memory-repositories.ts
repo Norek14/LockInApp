@@ -10,8 +10,11 @@ import type {
   WeekPlan,
   WeekPlanItem,
 } from '../../domain/model';
-import type { Repositories, UnitOfWork } from '../ports';
+import type { BackupTableName, Repositories, SettingEntry, UnitOfWork } from '../ports';
 import { InMemoryTable } from './in-memory-table';
+
+/** Odpowiada bieżącej wersji schematu Dexie; repozytoria w pamięci nie mają migracji. */
+const IN_MEMORY_SCHEMA_VERSION = 1;
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
 const byCreatedAt = (a: StockMovement, b: StockMovement) => a.createdAt - b.createdAt;
@@ -174,6 +177,43 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       get: <K extends SettingKey>(key: K) =>
         Promise.resolve(t.settings.get(key)?.value as Settings[K] | undefined),
       set: (key, value) => write(() => t.settings.put({ key, value })),
+    },
+
+    backup: {
+      schemaVersion: IN_MEMORY_SCHEMA_VERSION,
+      readAll: () =>
+        Promise.resolve({
+          products: t.products.filter(),
+          recipes: t.recipes.filter(),
+          recipeIngredients: t.recipeIngredients.filter(),
+          pantryStock: t.pantryStock.filter(),
+          stockMovements: t.stockMovements.filter(),
+          weekPlans: t.weekPlans.filter(),
+          weekPlanItems: t.weekPlanItems.filter(),
+          shoppingChecks: t.shoppingChecks.filter(),
+          settings: t.settings.filter() as SettingEntry[],
+        }),
+      migrate: (schemaVersion, data) =>
+        schemaVersion === IN_MEMORY_SCHEMA_VERSION
+          ? Promise.resolve(data)
+          : Promise.reject(new Error(`Brak migracji z wersji ${String(schemaVersion)}`)),
+      replaceAll: (data) =>
+        write(() => {
+          const snapshots = tables.map((table) => table.snapshot());
+          try {
+            for (const table of tables) table.restore(new Map());
+            for (const name of Object.keys(t) as BackupTableName[]) {
+              const table = t[name] as InMemoryTable<unknown>;
+              for (const row of data[name]) table.add(row);
+            }
+          } catch (error) {
+            tables.forEach((table, i) => {
+              const snapshot = snapshots[i];
+              if (snapshot) table.restore(snapshot);
+            });
+            throw error;
+          }
+        }),
     },
   };
 }

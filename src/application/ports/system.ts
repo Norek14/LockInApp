@@ -32,3 +32,17 @@ export interface ScreenWakeLock {
    */
   keepAwake(): () => void;
 }
+
+export interface FileToSave {
+  readonly name: string;
+  readonly mimeType: string;
+  readonly content: string;
+}
+
+/** `cancelled` = użytkownik zamknął arkusz udostępniania bez zapisu. */
+export type SaveFileOutcome = 'saved' | 'cancelled';
+
+/** Zapis pliku na urządzeniu: arkusz udostępniania (np. „Zachowaj w Plikach”) albo pobranie. */
+export interface FileSaver {
+  save(file: FileToSave): Promise<SaveFileOutcome>;
+}

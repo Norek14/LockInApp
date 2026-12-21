@@ -1,5 +1,6 @@
 import type {
   AppEnvironment,
+  FileSaver,
   PersistenceState,
   ScreenWakeLock,
   StoragePersistence,
@@ -72,5 +73,48 @@ export const browserWakeLock: ScreenWakeLock = {
       void sentinel?.release().catch(() => undefined);
       sentinel = undefined;
     };
+  },
+};
+
+function shareApi(): Pick<Navigator, 'share' | 'canShare'> | undefined {
+  const nav = navigator as Partial<Pick<Navigator, 'share' | 'canShare'>>;
+  return typeof nav.share === 'function' && typeof nav.canShare === 'function'
+    ? (nav as Pick<Navigator, 'share' | 'canShare'>)
+    : undefined;
+}
+
+function download(file: File): void {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Safari potrzebuje chwili na rozpoczęcie pobierania, zanim adres zostanie zwolniony.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60_000);
+}
+
+/**
+ * Na iPhonie arkusz udostępniania daje „Zachowaj w Plikach” (iCloud Drive). Gdy przeglądarka
+ * nie udostępnia plików tego typu albo odmówi (np. wygasł gest użytkownika) — zwykłe pobranie.
+ */
+export const browserFileSaver: FileSaver = {
+  async save({ name, mimeType, content }) {
+    const file = new File([content], name, { type: mimeType });
+    const share = shareApi();
+    if (share?.canShare({ files: [file] })) {
+      try {
+        await share.share({ files: [file], title: name });
+        return 'saved';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+      }
+    }
+    download(file);
+    return 'saved';
   },
 };

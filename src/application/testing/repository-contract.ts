@@ -307,6 +307,55 @@ export function describeRepositoryContract(
       });
     });
 
+    describe('backup', () => {
+      const fullDatabase = () => {
+        const product = aProduct({ slug: 'ryz' });
+        const recipe = aRecipe({ slug: 'owsianka' });
+        const plan = aWeekPlan();
+        return {
+          products: [product],
+          recipes: [recipe],
+          recipeIngredients: [anIngredient({ recipeId: recipe.id, productId: product.id })],
+          pantryStock: [aStock({ productId: product.id })],
+          stockMovements: [aMovement({ productId: product.id })],
+          weekPlans: [plan],
+          weekPlanItems: [aWeekPlanItem({ weekPlanId: plan.id, recipeId: recipe.id })],
+          shoppingChecks: [aShoppingCheck({ weekPlanId: plan.id, productId: product.id })],
+          settings: [{ key: 'mealsPerDay' as const, value: 4 }],
+        };
+      };
+
+      it('replaceAll zastępuje całą bazę, readAll zwraca wszystkie tabele', async () => {
+        await repos.products.save(aProduct({ slug: 'stary' }));
+        await repos.settings.set('lastBackupAt', 1);
+        const data = fullDatabase();
+
+        await repos.backup.replaceAll(data);
+
+        expect(await repos.backup.readAll()).toEqual(data);
+        expect(await repos.products.getBySlug('stary')).toBeUndefined();
+        expect(await repos.settings.get('lastBackupAt')).toBeUndefined();
+      });
+
+      it('replaceAll z duplikatem klucza odrzuca całość, dane bez zmian', async () => {
+        const before = fullDatabase();
+        await repos.backup.replaceAll(before);
+        const data = fullDatabase();
+        const duplicate = aProduct({ slug: data.products[0]?.slug ?? '' });
+
+        await rejectsWithConstraint(
+          repos.backup.replaceAll({ ...data, products: [...data.products, duplicate] }),
+        );
+
+        expect(await repos.backup.readAll()).toEqual(before);
+      });
+
+      it('migrate dla bieżącej wersji schematu zwraca dane bez zmian', async () => {
+        const data = { products: [aProduct()] };
+        expect(await repos.backup.migrate(repos.backup.schemaVersion, data)).toEqual(data);
+      });
+    });
+
     describe('unitOfWork', () => {
       it('utrwala zapisy z wielu tabel i zwraca wynik', async () => {
         const result = await repos.unitOfWork.run(async () => {

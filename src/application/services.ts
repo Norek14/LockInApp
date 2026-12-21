@@ -2,6 +2,7 @@ import type {
   AppEnvironment,
   Clock,
   CsvParser,
+  FileSaver,
   IdGenerator,
   Repositories,
   ScreenWakeLock,
@@ -18,4 +19,5 @@ export interface AppServices extends Repositories {
   readonly environment: AppEnvironment;
   readonly wakeLock: ScreenWakeLock;
   readonly csv: CsvParser;
+  readonly files: FileSaver;
 }

@@ -1,18 +1,10 @@
-import Dexie from 'dexie';
 import type { Repositories, UnitOfWork } from '../../application/ports';
 import type { SettingKey, Settings } from '../../domain/model';
+import { unwrapBulkError } from './bulk-error';
+import { createDexieBackupStore } from './dexie-backup-store';
 import type { LockInDb } from './lockin-db';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
-/** Operacje bulk zgłaszają BulkError; port obiecuje ConstraintError jak pojedynczy zapis. */
-function unwrapBulkError(error: unknown): never {
-  if (error instanceof Dexie.BulkError) {
-    const [first] = Object.values(error.failuresByPos);
-    throw first ?? error;
-  }
-  throw error;
-}
-
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWork: UnitOfWork } {
@@ -119,5 +111,7 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
         await db.settings.put({ key, value });
       },
     },
+
+    backup: createDexieBackupStore(db),
   };
 }
