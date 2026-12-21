@@ -53,5 +53,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Testy UI (user-event + jsdom) trwają 1–2 s same, ale przy równoległych workerach
+    // potrafią przekroczyć domyślne 5 s.
+    testTimeout: 15_000,
   },
 });
