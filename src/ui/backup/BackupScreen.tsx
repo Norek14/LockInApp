@@ -1,36 +1,15 @@
 import { DatabaseBackup } from 'lucide-react';
-import { useState } from 'react';
-import { exportBackup } from '../../application/backup/export-backup';
 import { Screen } from '../components/Screen';
-import { useServices } from '../services/services-context';
 import { MORE_PATH } from '../settings/paths';
-import { useToast } from '../toast/toast-context';
 import { formatBackupDateTime } from './format';
 import { RestoreSection } from './RestoreSection';
+import { useExportBackup } from './useExportBackup';
 import { useLastBackupAt } from './useLastBackupAt';
 
 /** Kopia zapasowa (`/wiecej/kopia`) — eksport (US-8.1) i przywracanie (US-8.2). */
 export function BackupScreen() {
-  const services = useServices();
-  const toast = useToast();
   const lastBackupAt = useLastBackupAt();
-  const [exporting, setExporting] = useState(false);
-
-  const onExport = async () => {
-    setExporting(true);
-    try {
-      const result = await exportBackup(services);
-      if (!result.ok) {
-        toast.showError(result.error);
-        return;
-      }
-      if (result.value.outcome === 'saved') {
-        toast.show(`Zapisano kopię: ${result.value.fileName}`, 'success');
-      }
-    } finally {
-      setExporting(false);
-    }
-  };
+  const { exporting, run } = useExportBackup();
 
   return (
     <Screen title="Kopia zapasowa" backTo={MORE_PATH}>
@@ -53,7 +32,7 @@ export function BackupScreen() {
           <button
             type="button"
             disabled={exporting}
-            onClick={() => void onExport()}
+            onClick={() => void run()}
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white active:bg-emerald-700 disabled:opacity-60"
           >
             <DatabaseBackup aria-hidden="true" className="size-5" />

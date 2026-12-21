@@ -111,6 +111,7 @@ const setting = z.discriminatedUnion('key', [
   }),
   z.object({ key: z.literal('mealsPerDay'), value: z.int().positive() }),
   z.object({ key: z.literal('lastBackupAt'), value: timestamp }),
+  z.object({ key: z.literal('backupReminderSnoozedUntil'), value: timestamp }),
   z.object({ key: z.literal('importVersion'), value: z.string() }),
 ]);
 

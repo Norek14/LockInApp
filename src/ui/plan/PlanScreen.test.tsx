@@ -16,6 +16,8 @@ const NOW = Date.parse('2026-12-24T12:00:00+01:00');
 
 async function renderPlan(path = '/plan') {
   const services = createDexieTestServices({ clock: { now: () => NOW } });
+  // Świeża kopia — bez banera „Zrób kopię zapasową” (testowany osobno).
+  await services.settings.set('lastBackupAt', NOW);
   await services.products.save(
     aProduct({ id: 'kurczak', kcal: 110, protein: 23, carbs: 0, fat: 1.5 }),
   );

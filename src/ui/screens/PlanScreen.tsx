@@ -6,6 +6,7 @@ import type { RecipeCategory } from '../../domain/model';
 import { weekMacros } from '../../domain/plan-balance';
 import { roundMacros } from '../../domain/recipe-summary';
 import { plural, portionsText } from '../../domain/shared/plural';
+import { BackupReminderBanner } from '../backup/BackupReminderBanner';
 import { Screen } from '../components/Screen';
 import { Stepper } from '../components/Stepper';
 import { CookSheet } from '../plan/CookSheet';
@@ -30,6 +31,7 @@ export function PlanScreen() {
   return (
     <Screen title="Plan">
       <div className="flex flex-col gap-4">
+        <BackupReminderBanner />
         <WeekNav week={week} current={current} onChange={goTo} />
 
         {view === undefined ? (

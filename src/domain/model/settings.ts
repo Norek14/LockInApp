@@ -13,6 +13,8 @@ export interface Settings {
   /** Ile posiłków dziennie (porcji z planu) — do podpowiedzi o brakujących posiłkach. */
   readonly mealsPerDay: number;
   readonly lastBackupAt: Timestamp;
+  /** Do kiedy baner „Zrób kopię zapasową” jest odłożony (US-8.3). */
+  readonly backupReminderSnoozedUntil: Timestamp;
   readonly importVersion: string;
 }
 
