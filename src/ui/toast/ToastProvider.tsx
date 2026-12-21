@@ -67,9 +67,10 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
   return (
     <ToastContext value={api}>
       {children}
+      {/* Nad paskiem zakładek (3,5 rem + ramka), nie u góry — tam toast zasłaniałby „Wróć” i „+”. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4"
       >
         {toasts.map((toast) => (
           <div
