@@ -81,7 +81,7 @@ describe('Lista zakupów (US-7.1)', () => {
     expect(screen.getByText(/Zostało/)).toHaveTextContent('Zostało 3 z 3');
   });
 
-  it('odhaczenie przekreśla pozycję i zmniejsza licznik; odznaczenie przywraca', async () => {
+  it('„Kupione” dodaje opakowania do spiżarni, odznaczenie cofa (US-7.2)', async () => {
     const { services, user } = await renderShopping();
     const box = await screen.findByRole('checkbox', { name: /Skyr naturalny/ });
 
@@ -94,12 +94,29 @@ describe('Lista zakupów (US-7.1)', () => {
       (await services.weekPlans.getByWeekStart('2026-12-21'))?.id ?? '',
     );
     expect(check).toMatchObject({ productId: 'skyr', packages: 1, checkedAt: NOW });
+    expect(await services.pantryStock.get('skyr')).toMatchObject({ quantity: 450 });
+    // Pozycja zostaje na liście (choć stan pokrywa już plan) — na dole sekcji, jako kupiona.
+    expect(names('Nabiał i jajka')).toEqual([
+      'Skyr naturalnyKupione: 1 opak. (~450 g) — w spiżarni',
+    ]);
 
     await user.click(box);
     await waitFor(() => {
       expect(box).not.toBeChecked();
     });
     expect(screen.getByText(/Zostało/)).toHaveTextContent('Zostało 3 z 3');
+    expect(await services.pantryStock.get('skyr')).toMatchObject({ quantity: 0 });
+  });
+
+  it('odhaczony staple gasi „kończy się” w spiżarni', async () => {
+    const { services, user } = await renderShopping();
+    const box = await screen.findByRole('checkbox', { name: /Oliwa/ });
+    await user.click(box);
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
+    expect(names('Sosy i przyprawy')).toEqual(['OliwaKupione: 1 opak.']);
+    expect(await services.pantryStock.get('oliwa')).toMatchObject({ lowFlag: false });
   });
 
   it('pusty plan: tylko staple z „kończy się”', async () => {

@@ -127,4 +127,20 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await chicken.click();
   await expect(chicken).toBeChecked();
   await expect(page.getByText(/^Zostało/)).toHaveText('Zostało 8 z 9');
+  await expect(meat).toContainText('Kupione: 1 opak. (~500 g) — w spiżarni');
+
+  // US-7.2: zakup trafił do spiżarni (+500 g), a oliwa po zakupie nie „kończy się”.
+  await page.getByRole('link', { name: 'Spiżarnia' }).click();
+  await expect(page.getByRole('button', { name: 'Zmień stan: Pierś z kurczaka' })).toHaveText(
+    '500 g',
+  );
+  await page.getByRole('link', { name: 'Zakupy' }).click();
+  const oilBox = page.getByRole('checkbox', { name: /Oliwa \/ olej/ });
+  await oilBox.click();
+  await expect(oilBox).toBeChecked();
+  await page.getByRole('link', { name: 'Spiżarnia' }).click();
+  await expect(page.getByRole('button', { name: 'Kończy się: Oliwa / olej' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 });

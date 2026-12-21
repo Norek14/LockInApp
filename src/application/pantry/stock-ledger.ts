@@ -16,8 +16,10 @@ export interface StockChange {
 export async function postStockChanges(
   services: Pick<AppServices, 'pantryStock' | 'stockMovements' | 'ids' | 'clock'>,
   changes: readonly StockChange[],
+  /** Cofnięcie dopisuje ruchy odwrotne do batcha operacji, którą cofa. */
+  options: { readonly batchId?: Id } = {},
 ): Promise<StockMovement[]> {
-  const batchId = services.ids.next();
+  const batchId = options.batchId ?? services.ids.next();
   const now = services.clock.now();
   const movements = changes
     .filter((c) => c.delta !== 0)

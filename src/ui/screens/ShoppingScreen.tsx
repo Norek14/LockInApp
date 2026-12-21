@@ -1,6 +1,6 @@
 import { Check, ShoppingBasket } from 'lucide-react';
 import { Link } from 'react-router';
-import { toggleShoppingCheck } from '../../application/shopping/toggle-check';
+import { togglePurchased } from '../../application/shopping/toggle-check';
 import { formatQuantity } from '../../domain/pantry';
 import type { ShoppingLine } from '../../domain/shopping';
 import { Screen } from '../components/Screen';
@@ -12,7 +12,7 @@ import { useServices } from '../services/services-context';
 import { useShoppingList, type ShoppingView } from '../shopping/useShoppingList';
 import { useToast } from '../toast/toast-context';
 
-/** Lista zakupów z planu tygodnia i stanu spiżarni (US-7.1). */
+/** Lista zakupów z planu i stanu spiżarni (US-7.1); odhaczenie = zakup do spiżarni (US-7.2). */
 export function ShoppingScreen() {
   const { week, current, goTo } = useSelectedWeek();
   const view = useShoppingList(week);
@@ -48,7 +48,9 @@ function ShoppingContent({
   const planLink = week === current ? PLAN_PATH : `${PLAN_PATH}?tydzien=${week}`;
 
   const toggle = async (line: ShoppingLine) => {
-    const result = await toggleShoppingCheck(services, {
+    // Krótka wibracja przy odhaczeniu (Android; iOS nie ma Vibration API).
+    if (!line.checked && 'vibrate' in navigator) navigator.vibrate(15);
+    const result = await togglePurchased(services, {
       weekPlanId: view.plan.id,
       productId: line.product.id,
       checked: !line.checked,
@@ -122,13 +124,14 @@ function ShoppingContent({
   );
 }
 
-/** „1 opak. (~500 g), brakuje 500 g” albo „1 opak. · kończy się”. */
+/** „1 opak. (~500 g), brakuje 500 g”, „1 opak. · kończy się”, „Kupione: 2 opak. (~900 g) — w spiżarni”. */
 function shoppingDetail(line: ShoppingLine): string {
   const { product, packages } = line;
   const packs = `${String(packages)} opak.`;
-  if (line.reason === 'low') return `${packs} · kończy się`;
+  if (line.reason === 'low') return line.checked ? `Kupione: ${packs}` : `${packs} · kończy się`;
   const amount = formatQuantity(packages * product.packageSize, product.baseUnit);
   const base = `${packs} (~${amount})`;
+  if (line.checked) return `Kupione: ${base} — w spiżarni`;
   return line.missing > 0
     ? `${base}, brakuje ${formatQuantity(line.missing, product.baseUnit)}`
     : base;
@@ -150,7 +153,9 @@ function ShoppingRow({
           onChange={onToggle}
           className="size-7 shrink-0 accent-emerald-600"
         />
-        <span className={`flex min-w-0 flex-1 flex-col ${line.checked ? 'opacity-50' : ''}`}>
+        <span
+          className={`flex min-w-0 flex-1 flex-col motion-safe:transition-opacity ${line.checked ? 'opacity-50' : ''}`}
+        >
           <span className={`font-medium ${line.checked ? 'line-through' : ''}`}>
             {line.product.name}
           </span>
