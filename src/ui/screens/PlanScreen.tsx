@@ -10,6 +10,7 @@ import { BackupReminderBanner } from '../backup/BackupReminderBanner';
 import { Screen } from '../components/Screen';
 import { Stepper } from '../components/Stepper';
 import { CookSheet } from '../plan/CookSheet';
+import { CopyPreviousWeekButton } from '../plan/CopyPreviousWeekButton';
 import { MacroBalanceCard } from '../plan/MacroBalanceCard';
 import { useSelectedWeek } from '../plan/useSelectedWeek';
 import { WeekNav } from '../plan/WeekNav';
@@ -104,6 +105,7 @@ function WeekPlanContent({ view }: { readonly view: WeekPlanView }) {
             Dodaj przepisy z liczbą porcji, które ugotujesz w tym tygodniu.
           </p>
           {addButton}
+          <CopyPreviousWeekButton plan={plan} />
         </div>
       ) : (
         <div className="flex flex-col gap-4">

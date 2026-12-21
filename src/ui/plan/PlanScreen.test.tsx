@@ -196,3 +196,48 @@ describe('PlanScreen', () => {
     expect(balance).not.toHaveTextContent('Brakuje');
   });
 });
+
+describe('Kopiowanie planu (US-6.4)', () => {
+  it('pusty tydzień: „Kopiuj poprzedni tydzień” kopiuje pozycje i pomija zarchiwizowane', async () => {
+    const { services, user } = await renderPlan('/plan?tydzien=2026-12-28');
+    await services.recipes.save(aRecipe({ id: 'stary', name: 'Stary przepis', archivedAt: 5 }));
+    const plan = { id: 'poprzedni', weekStart: '2026-12-21', updatedAt: NOW };
+    await services.weekPlans.save(plan);
+    for (const [recipeId, portions] of [
+      ['butter', 4],
+      ['owsianka', 5],
+      ['stary', 2],
+    ] as const) {
+      await services.weekPlans.saveItem({
+        id: `i-${recipeId}`,
+        weekPlanId: plan.id,
+        recipeId,
+        portions,
+        portionsDone: 2,
+      });
+    }
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Kopiuj poprzedni tydzień (3 przepisy)' }),
+    );
+
+    expect(
+      await screen.findByText('Skopiowano 2 przepisy z poprzedniego tygodnia'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Pominięto zarchiwizowane: Stary przepis')).toBeInTheDocument();
+    expect(await screen.findByRole('listitem', { name: 'Butter chicken' })).toHaveTextContent(
+      '0 z 4 ugotowanych',
+    );
+    expect(screen.getByRole('listitem', { name: 'Owsianka' })).toHaveTextContent(
+      '0 z 5 ugotowanych',
+    );
+  });
+
+  it('bez planu w poprzednim tygodniu przycisku nie ma', async () => {
+    await renderPlan();
+    expect(await screen.findByText('Plan na ten tydzień jest pusty')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Kopiuj poprzedni tydzień/ }),
+    ).not.toBeInTheDocument();
+  });
+});
