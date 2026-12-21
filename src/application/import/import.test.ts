@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppServices } from '../services';
+import { eatRecipe } from '../cooking/eat-recipe';
 import { createTestServices } from '../testing/test-services';
 import { applyImport } from './apply-import';
 import { archiveBlockers, countChanges, NO_EXCLUSIONS, type ArchiveExclusions } from './diff';
@@ -187,6 +188,28 @@ describe('import – archiwizacja i przywracanie (§7)', () => {
     expect((await s.recipes.list()).map((r) => r.slug)).toEqual(['kurczak-z-ryzem']);
     const archived = await s.recipes.getBySlug('ryz-na-slodko');
     expect(archived?.archivedAt).toBeGreaterThan(0);
+  });
+
+  it('US-1.4: ruchy z gotowania zarchiwizowanego przepisu dalej wskazują jego nazwę i skład', async () => {
+    const s = services();
+    await runImport(s, twoRecipes());
+    const sweet = await s.recipes.getBySlug('ryz-na-slodko');
+    if (!sweet) throw new Error('brak przepisu');
+    const eaten = await eatRecipe(s, { recipeId: sweet.id, portions: 1 });
+    if (!eaten.ok) throw new Error(eaten.error.message);
+
+    await runImport(s, importFiles());
+
+    expect((await s.recipes.list()).map((r) => r.slug)).not.toContain('ryz-na-slodko');
+    const [ingredient] = await s.recipes.getIngredients(sweet.id);
+    const history = await s.stockMovements.listByProduct(ingredient?.productId ?? '');
+    const movement = history.find((m) => m.reason === 'EAT');
+    expect(movement?.refId).toBe(sweet.id);
+    expect(eaten.value).toContainEqual(movement);
+    const fromHistory = await s.recipes.getById(movement?.refId ?? '');
+    expect(fromHistory?.name).toBe('Ryż na słodko');
+    expect(fromHistory?.archivedAt).toBeGreaterThan(0);
+    expect(await s.recipes.getIngredients(sweet.id)).toHaveLength(1);
   });
 
   it('odznaczona pozycja archiwizacji zostaje aktywna', async () => {
