@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { TextSharer } from '../../application/ports';
 import { adjustStock } from '../../application/pantry/adjust-stock';
 import { setLowFlag } from '../../application/pantry/set-low-flag';
 import { getOrCreateWeekPlan, setPlanItemPortions } from '../../application/plan/week-plan';
@@ -17,8 +18,14 @@ import { ToastProvider } from '../toast/ToastProvider';
 /** Czwartek 24.12.2026 12:00 w Warszawie — tydzień 21–27 grudnia. */
 const NOW = Date.parse('2026-12-24T12:00:00+01:00');
 
-async function renderShopping({ planned = true } = {}) {
-  const services = createDexieTestServices({ clock: { now: () => NOW } });
+async function renderShopping({
+  planned = true,
+  share,
+}: { planned?: boolean; share?: TextSharer } = {}) {
+  const services = createDexieTestServices({
+    clock: { now: () => NOW },
+    ...(share && { share }),
+  });
   await services.products.saveMany([
     aProduct({
       id: 'kurczak',
@@ -219,5 +226,47 @@ describe('Edycja listy (US-7.3)', () => {
       expect(within(meat).getByRole('checkbox')).toBeChecked();
     });
     expect(within(meat).queryByRole('button', { name: /Zmień liczbę/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Udostępnienie listy (US-7.4)', () => {
+  it('„Udostępnij” wysyła nieodhaczone pozycje działami; bez arkusza — schowek', async () => {
+    const shared: { title: string; text: string }[] = [];
+    let outcome: 'shared' | 'copied' = 'shared';
+    const { user } = await renderShopping({
+      share: {
+        share: (content) => {
+          shared.push(content);
+          return Promise.resolve(outcome);
+        },
+      },
+    });
+    const meat = await screen.findByRole('list', { name: 'Mięso i ryby' });
+    await user.click(within(meat).getByRole('checkbox'));
+    await waitFor(() => {
+      expect(within(meat).getByRole('checkbox')).toBeChecked();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Udostępnij' }));
+
+    expect(shared).toEqual([
+      {
+        title: 'Lista zakupów',
+        text: [
+          'Zakupy: 21–27 grudnia 2026',
+          '',
+          'Nabiał i jajka',
+          '- Skyr naturalny — 1 opak. (~450 g)',
+          '',
+          'Sosy i przyprawy',
+          '- Oliwa — 1 opak.',
+        ].join('\n'),
+      },
+    ]);
+    expect(screen.queryByText('Skopiowano listę do schowka')).not.toBeInTheDocument();
+
+    outcome = 'copied';
+    await user.click(screen.getByRole('button', { name: 'Udostępnij' }));
+    expect(await screen.findByText('Skopiowano listę do schowka')).toBeInTheDocument();
   });
 });

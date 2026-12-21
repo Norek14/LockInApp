@@ -7,6 +7,7 @@ import type {
   Repositories,
   ScreenWakeLock,
   StoragePersistence,
+  TextSharer,
   UnitOfWork,
 } from './ports';
 
@@ -20,4 +21,5 @@ export interface AppServices extends Repositories {
   readonly wakeLock: ScreenWakeLock;
   readonly csv: CsvParser;
   readonly files: FileSaver;
+  readonly share: TextSharer;
 }

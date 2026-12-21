@@ -46,3 +46,11 @@ export type SaveFileOutcome = 'saved' | 'cancelled';
 export interface FileSaver {
   save(file: FileToSave): Promise<SaveFileOutcome>;
 }
+
+/** `copied` = brak arkusza udostępniania, tekst trafił do schowka. */
+export type ShareTextOutcome = 'shared' | 'copied' | 'cancelled';
+
+/** Udostępnienie tekstu: systemowy arkusz (Wiadomości, notatki…) albo schowek. */
+export interface TextSharer {
+  share(content: { readonly title: string; readonly text: string }): Promise<ShareTextOutcome>;
+}

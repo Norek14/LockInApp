@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserEnvironment, browserStoragePersistence, browserWakeLock } from './browser';
+import {
+  browserEnvironment,
+  browserStoragePersistence,
+  browserTextSharer,
+  browserWakeLock,
+} from './browser';
 
 const stubStorage = (storage: Partial<StorageManager> | undefined) => {
   Object.defineProperty(navigator, 'storage', { value: storage, configurable: true });
@@ -125,5 +130,41 @@ describe('browserWakeLock', () => {
     const release = browserWakeLock.keepAwake();
     await flush();
     release();
+  });
+});
+
+describe('browserTextSharer', () => {
+  const stub = (name: 'share' | 'clipboard', value: unknown) => {
+    Object.defineProperty(navigator, name, { value, configurable: true });
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share');
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+  const content = { title: 'Zakupy', text: 'Mleko' };
+
+  it('Web Share: arkusz udostępniania z tytułem i tekstem', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stub('share', share);
+    expect(await browserTextSharer.share(content)).toBe('shared');
+    expect(share).toHaveBeenCalledWith(content);
+  });
+
+  it('zamknięcie arkusza → cancelled, bez kopiowania', async () => {
+    const writeText = vi.fn();
+    stub('share', vi.fn().mockRejectedValue(new DOMException('x', 'AbortError')));
+    stub('clipboard', { writeText });
+    expect(await browserTextSharer.share(content)).toBe('cancelled');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('bez Web Share albo przy odmowie → schowek', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stub('clipboard', { writeText });
+    expect(await browserTextSharer.share(content)).toBe('copied');
+    stub('share', vi.fn().mockRejectedValue(new DOMException('x', 'NotAllowedError')));
+    expect(await browserTextSharer.share(content)).toBe('copied');
+    expect(writeText).toHaveBeenCalledTimes(2);
+    expect(writeText).toHaveBeenCalledWith('Mleko');
   });
 });

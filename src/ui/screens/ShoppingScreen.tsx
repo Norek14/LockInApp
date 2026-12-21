@@ -1,19 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Pencil, Plus, ShoppingBasket } from 'lucide-react';
+import { Check, Pencil, Plus, Share, ShoppingBasket } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { togglePurchased } from '../../application/shopping/toggle-check';
-import { formatQuantity } from '../../domain/pantry';
 import type { Id, Product } from '../../domain/model';
+import { formatQuantity } from '../../domain/pantry';
 import type { ShoppingLine } from '../../domain/shopping';
 import { Screen } from '../components/Screen';
 import { useSelectedWeek } from '../plan/useSelectedWeek';
+import { formatWeekRange } from '../plan/format';
 import { WeekNav } from '../plan/WeekNav';
 import { CATEGORY_LABELS } from '../products/labels';
 import { ProductPicker } from '../recipes/ProductPicker';
 import { PLAN_PATH } from '../recipes/paths';
 import { useServices } from '../services/services-context';
 import { ShoppingItemSheet } from '../shopping/ShoppingItemSheet';
+import { packagesAmount, shoppingListText } from '../shopping/shopping-text';
 import { useShoppingList, type ShoppingView } from '../shopping/useShoppingList';
 import { useToast } from '../toast/toast-context';
 
@@ -154,6 +156,18 @@ function ShoppingContent({
     if (!result.ok) toast.showError(result.error);
   };
 
+  const share = async () => {
+    try {
+      const outcome = await services.share.share({
+        title: 'Lista zakupów',
+        text: shoppingListText(`Zakupy: ${formatWeekRange(week)}`, view.sections),
+      });
+      if (outcome === 'copied') toast.show('Skopiowano listę do schowka', 'success');
+    } catch {
+      toast.showError({ code: 'SHARE_FAILED', message: 'Nie udało się udostępnić listy' });
+    }
+  };
+
   if (lines.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -185,18 +199,30 @@ function ShoppingContent({
 
   return (
     <div className="flex flex-col gap-4">
-      <p aria-live="polite" className="text-sm text-neutral-600 dark:text-neutral-400">
-        {left === 0 ? (
-          <span className="flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
-            <Check aria-hidden="true" className="size-4" />
-            Wszystko kupione
-          </span>
-        ) : (
-          <>
-            Zostało <span className="font-semibold">{left}</span> z {lines.length}
-          </>
+      <div className="flex items-center gap-2">
+        <p aria-live="polite" className="flex-1 text-sm text-neutral-600 dark:text-neutral-400">
+          {left === 0 ? (
+            <span className="flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+              <Check aria-hidden="true" className="size-4" />
+              Wszystko kupione
+            </span>
+          ) : (
+            <>
+              Zostało <span className="font-semibold">{left}</span> z {lines.length}
+            </>
+          )}
+        </p>
+        {left > 0 && (
+          <button
+            type="button"
+            onClick={() => void share()}
+            className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 font-semibold text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+          >
+            <Share aria-hidden="true" className="size-5" />
+            Udostępnij
+          </button>
         )}
-      </p>
+      </div>
       {view.sections.map((section) => (
         <section key={section.category} aria-labelledby={`dzial-${section.category}`}>
           <h2
@@ -228,11 +254,9 @@ function ShoppingContent({
 
 /** „1 opak. (~500 g), brakuje 500 g”, „1 opak. · kończy się”, „Kupione: 2 opak. (~900 g) — w spiżarni”. */
 function shoppingDetail(line: ShoppingLine): string {
-  const { product, packages } = line;
-  const packs = `${String(packages)} opak.`;
-  if (line.reason === 'low') return line.checked ? `Kupione: ${packs}` : `${packs} · kończy się`;
-  const amount = formatQuantity(packages * product.packageSize, product.baseUnit);
-  const base = `${packs} (~${amount})`;
+  const { product } = line;
+  const base = packagesAmount(line);
+  if (line.reason === 'low') return line.checked ? `Kupione: ${base}` : `${base} · kończy się`;
   if (line.checked) return `Kupione: ${base} — w spiżarni`;
   if (line.reason === 'manual') return `${base} · dodane ręcznie`;
   return line.missing > 0

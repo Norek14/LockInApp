@@ -17,6 +17,7 @@ export function createTestServices(overrides: Partial<AppServices> = {}): AppSer
     wakeLock: { isSupported: () => false, keepAwake: () => () => undefined },
     csv: simpleCsvParser,
     files: { save: () => Promise.resolve('saved') },
+    share: { share: () => Promise.resolve('shared') },
     ...overrides,
   };
 }

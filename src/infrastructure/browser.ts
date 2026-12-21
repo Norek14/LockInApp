@@ -4,6 +4,7 @@ import type {
   PersistenceState,
   ScreenWakeLock,
   StoragePersistence,
+  TextSharer,
 } from '../application/ports';
 
 const toState = (persisted: boolean): PersistenceState =>
@@ -116,5 +117,26 @@ export const browserFileSaver: FileSaver = {
     }
     download(file);
     return 'saved';
+  },
+};
+
+/**
+ * Tekst przez arkusz udostępniania (iPhone: Wiadomości, Notatki, kopiuj…); bez Web Share
+ * albo przy odmowie przeglądarki — do schowka. Zamknięcie arkusza nie kopiuje.
+ */
+export const browserTextSharer: TextSharer = {
+  async share({ title, text }) {
+    const nav = navigator as Partial<Pick<Navigator, 'share' | 'clipboard'>>;
+    if (typeof nav.share === 'function') {
+      try {
+        await nav.share({ title, text });
+        return 'shared';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+      }
+    }
+    if (!nav.clipboard) throw new Error('Brak schowka');
+    await nav.clipboard.writeText(text);
+    return 'copied';
   },
 };
