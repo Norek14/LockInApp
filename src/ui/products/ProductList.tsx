@@ -1,5 +1,5 @@
-import { ChevronRight, Eye, EyeOff, PackageOpen, Search, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { Eye, EyeOff, PackageOpen, Pencil, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../domain/model';
 import { formatQuantity, type PantryEntry } from '../../domain/pantry';
@@ -7,6 +7,7 @@ import { filterProducts } from '../../domain/product-search';
 import { Chip, ChipBar } from '../components/Chip';
 import { CATEGORY_LABELS, formatMacros, UNIT_LABELS } from './labels';
 import { backState, NEW_PRODUCT_PATH, productPath } from './paths';
+import { StockSheet } from './StockSheet';
 
 const isCategory = (value: string | null): value is ProductCategory =>
   value !== null && (PRODUCT_CATEGORIES as readonly string[]).includes(value);
@@ -25,6 +26,9 @@ export function ProductList({ entries }: { readonly entries: readonly PantryEntr
   const categoryParam = params.get('dzial');
   const category = isCategory(categoryParam) ? categoryParam : undefined;
   const showEmpty = params.get('puste') === '1';
+  // Id zamiast wpisu: panel pokazuje świeży stan z live query.
+  const [editingId, setEditingId] = useState<string>();
+  const editing = entries.find((e) => e.product.id === editingId);
 
   const update = (key: Param, value: string | undefined) => {
     setParams(
@@ -185,7 +189,14 @@ export function ProductList({ entries }: { readonly entries: readonly PantryEntr
                 className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
               >
                 {group.entries.map((entry) => (
-                  <PantryRow key={entry.product.id} entry={entry} search={search} />
+                  <PantryRow
+                    key={entry.product.id}
+                    entry={entry}
+                    search={search}
+                    onEditStock={() => {
+                      setEditingId(entry.product.id);
+                    }}
+                  />
                 ))}
               </ul>
             </div>
@@ -195,68 +206,76 @@ export function ProductList({ entries }: { readonly entries: readonly PantryEntr
       <p className="text-center text-xs text-neutral-500" aria-live="polite">
         {visibleCount} z {entries.length}
       </p>
+      {editing && (
+        <StockSheet
+          key={editing.product.id}
+          entry={editing}
+          onClose={() => {
+            setEditingId(undefined);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function PantryRow({ entry, search }: { readonly entry: PantryEntry; readonly search: string }) {
+interface PantryRowProps {
+  readonly entry: PantryEntry;
+  readonly search: string;
+  readonly onEditStock: () => void;
+}
+
+function PantryRow({ entry, search, onEditStock }: PantryRowProps) {
   const { product: p, quantity, low, empty } = entry;
   return (
-    <li>
+    <li className="flex items-stretch">
       <Link
         to={productPath(p.id)}
         state={backState(search)}
-        className="flex min-h-14 items-center gap-2 px-4 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-800"
+        className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2.5 pl-4 active:bg-neutral-100 dark:active:bg-neutral-800"
       >
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="font-medium">{p.name}</span>
-            <StockLabel product={p} quantity={quantity} low={low} empty={empty} />
-          </div>
-          <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
-            {formatMacros(p)}{' '}
-            <span className="text-neutral-400">/ 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}</span>
-            {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
-              <span className="text-neutral-400">
-                {' '}
-                · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
-              </span>
-            )}
-          </span>
-          {p.packageLabel !== undefined && (
-            <span className="text-xs text-neutral-500">{p.packageLabel}</span>
+        <span className="font-medium">{p.name}</span>
+        <span className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
+          {formatMacros(p)}{' '}
+          <span className="text-neutral-400">/ 100 {p.baseUnit === 'ml' ? 'ml' : 'g'}</span>
+          {p.baseUnit === 'szt' && p.gramsPerPiece !== undefined && (
+            <span className="text-neutral-400">
+              {' '}
+              · 1 {UNIT_LABELS.szt} = {p.gramsPerPiece} g
+            </span>
           )}
-        </div>
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutral-300" />
+        </span>
+        {p.packageLabel !== undefined && (
+          <span className="text-xs text-neutral-500">{p.packageLabel}</span>
+        )}
       </Link>
+      {p.isStaple ? (
+        <span className="flex shrink-0 items-center px-4">
+          {low ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+              Kończy się
+            </span>
+          ) : (
+            <span className="text-xs text-neutral-500">zawsze w domu</span>
+          )}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={onEditStock}
+          aria-label={`Zmień stan: ${p.name}`}
+          className="flex min-w-24 shrink-0 items-center justify-end gap-1 pr-4 pl-2 active:bg-neutral-100 dark:active:bg-neutral-800"
+        >
+          {empty ? (
+            <span className="text-sm text-neutral-400">brak</span>
+          ) : (
+            <span className="font-semibold tabular-nums">
+              {formatQuantity(quantity, p.baseUnit)}
+            </span>
+          )}
+          <Pencil aria-hidden="true" className="size-4 text-neutral-300" />
+        </button>
+      )}
     </li>
-  );
-}
-
-function StockLabel({
-  product,
-  quantity,
-  low,
-  empty,
-}: {
-  readonly product: PantryEntry['product'];
-  readonly quantity: number;
-  readonly low: boolean;
-  readonly empty: boolean;
-}) {
-  if (product.isStaple) {
-    return low ? (
-      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
-        Kończy się
-      </span>
-    ) : (
-      <span className="shrink-0 text-xs text-neutral-500">zawsze w domu</span>
-    );
-  }
-  if (empty) return <span className="shrink-0 text-sm text-neutral-400">brak</span>;
-  return (
-    <span className="shrink-0 font-semibold tabular-nums">
-      {formatQuantity(quantity, product.baseUnit)}
-    </span>
   );
 }

@@ -36,6 +36,7 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - `id` = UUID v7; **`slug` = klucz naturalny importu** (wielokrotny import bez duplikatów).
 - Spiżarnia = **ledger ruchów**: `stockMovements` tylko dopisywane, `pantryStock` aktualizowany
   w tej samej transakcji. Cofnięcie = ruch odwrotny w tym samym `batchId`, nigdy edycja/usuwanie.
+  Ruchy zapisuj przez `postStockChanges` (`application/pantry/stock-ledger.ts`) w `unitOfWork.run`.
 - Błędy biznesowe: `Result<T, DomainError>` (`src/domain/shared`), nie wyjątki.
 - Używane w historii przepisy/produkty archiwizujemy (`archivedAt`), nie usuwamy.
 - Lista zakupów i makro są liczone w locie, nie zapisywane.

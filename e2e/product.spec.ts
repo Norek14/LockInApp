@@ -31,7 +31,20 @@ test('dodanie i edycja produktu z formularza (US-2.2)', async ({ page }) => {
   await expect(page.getByText('Zapisano zmiany')).toBeVisible();
   await expect(list).toContainText('65 kcal');
 
-  // Po przeładowaniu dane zostają w IndexedDB.
+  // US-4.2: korekta stanu z panelu — +1 opakowanie (450 g).
+  await list.getByRole('button', { name: 'Zmień stan: Skyr naturalny' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Skyr naturalny' });
+  await expect(sheet.getByLabel('Stan (g)')).toHaveAttribute('inputmode', 'numeric');
+  await sheet.getByRole('button', { name: 'Dodaj opakowanie (450 g)' }).click();
+  await sheet.getByRole('button', { name: 'Zapisz stan' }).click();
+  await expect(page.getByText('Skyr naturalny: 450 g')).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Zmień stan: Skyr naturalny' })).toHaveText(
+    '450 g',
+  );
+
+  // Po przeładowaniu dane zostają w IndexedDB; produkt ze stanem widać bez „Pokaż puste”.
+  await page.goto('./#/spizarnia');
   await page.reload();
   await expect(page.getByRole('region', { name: 'Produkty' })).toContainText('Skyr naturalny');
+  await expect(page.getByRole('region', { name: 'Produkty' })).toContainText('450 g');
 });
