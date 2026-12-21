@@ -10,6 +10,7 @@ import type { PantryStock, Product } from '../../domain/model';
 import { buildRoutes } from '../navigation/routes';
 import { defaultScreens } from '../screens';
 import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
 
 const CATALOG: Product[] = [
   aProduct({ name: 'Skyr naturalny', category: 'dairy_eggs', packageLabel: 'kubek 450 g' }),
@@ -39,7 +40,9 @@ async function renderPantry(
   const router = createMemoryRouter(buildRoutes(defaultScreens), { initialEntries: [path] });
   render(
     <ServicesContext value={services}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </ServicesContext>,
   );
   return router;

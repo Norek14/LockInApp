@@ -1,12 +1,15 @@
-import { Eye, EyeOff, PackageOpen, Pencil, Search, X } from 'lucide-react';
+import { Eye, EyeOff, PackageOpen, Pencil, Search, TriangleAlert, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import { setLowFlag } from '../../application/pantry/set-low-flag';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../domain/model';
 import { formatQuantity, type PantryEntry } from '../../domain/pantry';
 import { filterProducts } from '../../domain/product-search';
 import { Chip, ChipBar } from '../components/Chip';
 import { CATEGORY_LABELS, formatMacros, UNIT_LABELS } from './labels';
 import { backState, NEW_PRODUCT_PATH, productPath } from './paths';
+import { useServices } from '../services/services-context';
+import { useToast } from '../toast/toast-context';
 import { StockSheet } from './StockSheet';
 
 const isCategory = (value: string | null): value is ProductCategory =>
@@ -29,6 +32,13 @@ export function ProductList({ entries }: { readonly entries: readonly PantryEntr
   // Id zamiast wpisu: panel pokazuje świeży stan z live query.
   const [editingId, setEditingId] = useState<string>();
   const editing = entries.find((e) => e.product.id === editingId);
+  const services = useServices();
+  const toast = useToast();
+  const toggleLow = async ({ product, low }: PantryEntry) => {
+    const result = await setLowFlag(services, { productId: product.id, low: !low });
+    if (!result.ok) toast.showError(result.error);
+    else toast.show(`${product.name}: ${low ? 'jest w domu' : 'kończy się'}`, 'success');
+  };
 
   const update = (key: Param, value: string | undefined) => {
     setParams(
@@ -196,6 +206,9 @@ export function ProductList({ entries }: { readonly entries: readonly PantryEntr
                     onEditStock={() => {
                       setEditingId(entry.product.id);
                     }}
+                    onToggleLow={() => {
+                      void toggleLow(entry);
+                    }}
                   />
                 ))}
               </ul>
@@ -223,9 +236,10 @@ interface PantryRowProps {
   readonly entry: PantryEntry;
   readonly search: string;
   readonly onEditStock: () => void;
+  readonly onToggleLow: () => void;
 }
 
-function PantryRow({ entry, search, onEditStock }: PantryRowProps) {
+function PantryRow({ entry, search, onEditStock, onToggleLow }: PantryRowProps) {
   const { product: p, quantity, low, empty } = entry;
   return (
     <li className="flex items-stretch">
@@ -250,15 +264,24 @@ function PantryRow({ entry, search, onEditStock }: PantryRowProps) {
         )}
       </Link>
       {p.isStaple ? (
-        <span className="flex shrink-0 items-center px-4">
+        <button
+          type="button"
+          aria-pressed={low}
+          aria-label={`Kończy się: ${p.name}`}
+          onClick={onToggleLow}
+          className="flex min-w-24 shrink-0 items-center justify-end pr-4 pl-2 active:bg-neutral-100 dark:active:bg-neutral-800"
+        >
           {low ? (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+            <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+              <TriangleAlert aria-hidden="true" className="size-3.5" />
               Kończy się
             </span>
           ) : (
-            <span className="text-xs text-neutral-500">zawsze w domu</span>
+            <span className="rounded-full border border-neutral-200 px-2 py-1 text-xs text-neutral-500 dark:border-neutral-700">
+              zawsze w domu
+            </span>
           )}
-        </span>
+        </button>
       ) : (
         <button
           type="button"

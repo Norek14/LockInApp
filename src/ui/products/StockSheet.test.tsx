@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../../test/dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -110,5 +110,28 @@ describe('Korekta stanu (US-4.2)', () => {
     await renderPantry();
     await screen.findByRole('region', { name: 'Produkty' });
     expect(screen.queryByRole('button', { name: 'Zmień stan: Sól' })).not.toBeInTheDocument();
+  });
+});
+
+describe('„Kończy się” (US-4.3)', () => {
+  it('przełącza flagę produktu „zawsze w domu” jednym stuknięciem', async () => {
+    const { services, user } = await renderPantry();
+    const toggle = await screen.findByRole('button', { name: 'Kończy się: Sól' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveTextContent('zawsze w domu');
+
+    await user.click(toggle);
+    expect(await screen.findByText('Sól: kończy się')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(toggle).toHaveTextContent('Kończy się');
+    expect(await services.pantryStock.get('sol')).toMatchObject({ lowFlag: true });
+
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    });
+    expect(await services.stockMovements.listByProduct('sol')).toEqual([]);
   });
 });

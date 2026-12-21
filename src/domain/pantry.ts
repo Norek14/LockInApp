@@ -1,4 +1,4 @@
-import type { BaseUnit, PantryStock, Product } from './model';
+import type { BaseUnit, Id, PantryStock, Product, RecipeIngredient } from './model';
 
 /** Produkt ze stanem spiżarni (US-4.1). */
 export interface PantryEntry {
@@ -38,4 +38,27 @@ export function formatQuantity(quantity: number, unit: BaseUnit): string {
   const big = unit === 'g' ? 'kg' : 'l';
   if (Math.abs(quantity) >= 1000) return `${format(quantity / 1000, 2)} ${big}`;
   return `${format(quantity, 0)} ${unit}`;
+}
+
+export interface Consumption {
+  readonly productId: Id;
+  /** Ilość do zdjęcia ze stanu w jednostce bazowej (int, > 0). */
+  readonly quantity: number;
+}
+
+/**
+ * Co zejdzie ze spiżarni po ugotowaniu/zjedzeniu `portions` porcji przepisu (US-4.3, US-5.x).
+ * Produkty „zawsze w domu” są pomijane — ich stanu nie liczymy; nieznane produkty też.
+ */
+export function recipeConsumption(
+  ingredients: readonly RecipeIngredient[],
+  products: readonly Product[],
+  portions: number,
+): Consumption[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return ingredients.flatMap(({ productId, quantity }) => {
+    const product = byId.get(productId);
+    const total = quantity * portions;
+    return product && !product.isStaple && total > 0 ? [{ productId, quantity: total }] : [];
+  });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PantryStock, Product } from './model';
-import { formatQuantity, pantryEntries } from './pantry';
+import type { PantryStock, Product, RecipeIngredient } from './model';
+import { formatQuantity, pantryEntries, recipeConsumption } from './pantry';
 
 const product = (id: string, isStaple = false) => ({ id, isStaple }) as Product;
 const stock = (productId: string, quantity: number, lowFlag = false): PantryStock => ({
@@ -38,5 +38,24 @@ describe('formatQuantity', () => {
     [1200, 'szt', '1200 szt.'],
   ] as const)('%d %s → %s', (quantity, unit, expected) => {
     expect(formatQuantity(quantity, unit)).toBe(expected);
+  });
+});
+
+describe('recipeConsumption', () => {
+  const ingredient = (productId: string, quantity: number): RecipeIngredient => ({
+    id: `i-${productId}`,
+    recipeId: 'butter',
+    productId,
+    quantity,
+  });
+
+  it('mnoży ilości przez porcje i pomija produkty „zawsze w domu” oraz nieznane', () => {
+    expect(
+      recipeConsumption(
+        [ingredient('kurczak', 200), ingredient('oliwa', 10), ingredient('usuniety', 5)],
+        [product('kurczak'), product('oliwa', true)],
+        4,
+      ),
+    ).toEqual([{ productId: 'kurczak', quantity: 800 }]);
   });
 });

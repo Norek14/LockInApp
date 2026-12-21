@@ -38,6 +38,11 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   const list = page.getByRole('region', { name: 'Produkty' });
   await expect(list.getByRole('listitem')).toHaveCount(9);
   await expect(list.getByRole('listitem').first()).toContainText('zawsze w domu');
+  // US-4.3: „Kończy się” jednym stuknięciem.
+  const oil = list.getByRole('button', { name: 'Kończy się: Oliwa / olej' });
+  await oil.click();
+  await expect(oil).toHaveAttribute('aria-pressed', 'true');
+  await expect(oil).toHaveText('Kończy się');
   await page.getByRole('button', { name: /^Pokaż puste/ }).click();
   await expect(list.getByRole('listitem')).toHaveCount(68);
   await expect(list.getByRole('list', { name: 'Nabiał i jajka' })).toContainText('brak');
