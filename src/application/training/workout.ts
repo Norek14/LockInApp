@@ -4,7 +4,7 @@ import { err, ok, type Result } from '../../domain/shared/result';
 import type { AppServices } from '../services';
 import { MAX_REPS, MAX_WEIGHT } from './exercise-form';
 
-type WorkoutServices = Pick<AppServices, 'workouts' | 'unitOfWork' | 'ids' | 'clock'>;
+export type WorkoutServices = Pick<AppServices, 'workouts' | 'unitOfWork' | 'ids' | 'clock'>;
 
 export const FREE_WORKOUT_NAME = 'Trening bez planu';
 
@@ -13,13 +13,13 @@ const NOT_ACTIVE: DomainError = {
   message: 'Ten trening jest już zakończony',
 };
 const SET_NOT_FOUND: DomainError = { code: 'SET_NOT_FOUND', message: 'Nie znaleziono serii' };
-const ENTRY_NOT_FOUND: DomainError = {
+export const ENTRY_NOT_FOUND: DomainError = {
   code: 'ENTRY_NOT_FOUND',
   message: 'Tego ćwiczenia nie ma w treningu',
 };
 
 /** Wykonuje `work` na trwającym treningu; zakończony zostaje bez zmian. */
-function onActive<T>(
+export function onActive<T>(
   services: WorkoutServices,
   workoutId: Id,
   work: (workout: Workout) => Promise<Result<T, DomainError>>,

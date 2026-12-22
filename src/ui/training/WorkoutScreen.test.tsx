@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppServices } from '../../application/services';
-import { anExercise } from '../../application/testing/fixtures';
+import { anExercise, aWorkoutSet } from '../../application/testing/fixtures';
 import { saveTemplate } from '../../application/training/workout-template';
 import { createDexieTestServices } from '../../test/dexie-services';
 import { buildRoutes } from '../navigation/routes';
@@ -120,6 +120,38 @@ describe('Zapis treningu (US-10.5)', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Zakończ' }));
     expect(await screen.findByText('Zapisano trening: 1 seria')).toBeInTheDocument();
     expect(await services.workouts.getActive()).toBeUndefined();
+  });
+
+  it('US-10.6: „Zajęte” → zamiennik z własnym wynikiem albo „Zrób później”', async () => {
+    const { services, user } = await setup();
+    await services.exercises.save(anExercise({ id: 'suwnica', name: 'Suwnica' }));
+    await services.workouts.saveSet(
+      aWorkoutSet({ exerciseId: 'suwnica', weight: 120_000, reps: 9, createdAt: 1 }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Zacznij trening' }));
+    // Jedyne ćwiczenie jest zarazem ostatnie — nie ma na co przesunąć.
+    await user.click(await screen.findByRole('button', { name: 'Zajęte' }));
+    let sheet = within(screen.getByRole('dialog', { name: 'Zajęte: Przysiad' }));
+    expect(sheet.queryByRole('button', { name: 'Zrób później' })).not.toBeInTheDocument();
+    await user.click(await sheet.findByRole('button', { name: /^Suwnica/ }));
+
+    await screen.findByText('zamiast: Przysiad');
+    expect(card('Suwnica').getByLabelText('Ciężar (kg)')).toHaveValue('120');
+    expect(card('Suwnica').getByLabelText('Powtórzenia')).toHaveValue('9');
+
+    await user.click(screen.getByRole('button', { name: 'Dodaj ćwiczenie' }));
+    await user.click(screen.getByRole('button', { name: /^Łydki/ }));
+    await screen.findByRole('listitem', { name: 'Łydki' });
+    await user.click(screen.getByRole('button', { name: /^Suwnica/ }));
+    await user.click(card('Suwnica').getByRole('button', { name: 'Zajęte' }));
+    sheet = within(screen.getByRole('dialog', { name: 'Zajęte: Suwnica' }));
+    await user.click(sheet.getByRole('button', { name: 'Zrób później' }));
+
+    await waitFor(async () => {
+      const entries = (await services.workouts.getActive())?.entries;
+      expect(entries?.map((e) => e.exerciseId)).toEqual(['lydki', 'suwnica']);
+    });
+    expect(await card('Łydki').findByLabelText('Ciężar (kg)')).toBeInTheDocument();
   });
 
   it('bez planu: dodaje ćwiczenie w trakcie; porzucenie usuwa trening', async () => {

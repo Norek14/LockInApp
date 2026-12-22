@@ -1,6 +1,10 @@
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
+  postponeWorkoutExercise,
+  swapWorkoutExercise,
+} from '../../application/training/swap-exercise';
+import {
   addSet,
   addWorkoutExercise,
   deleteSet,
@@ -19,6 +23,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { useKeepScreenOn } from '../recipes/useKeepScreenOn';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
+import { BusySheet } from './BusySheet';
 import { ExercisePicker } from './ExercisePicker';
 import { repRangeText } from './labels';
 import { SetEditor } from './SetEditor';
@@ -38,7 +43,9 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
   const toast = useToast();
   useKeepScreenOn();
   const [chosenId, setChosenId] = useState<Id | null>();
-  const [picking, setPicking] = useState(false);
+  /** Okno katalogu: nowe ćwiczenie w treningu albo zamiennik dla wskazanej pozycji. */
+  const [picking, setPicking] = useState<{ readonly swapEntryId?: Id }>();
+  const [busyEntry, setBusyEntry] = useState<WorkoutEntry>();
   const [editing, setEditing] = useState<WorkoutSet>();
   const [confirm, setConfirm] = useState<'finish' | 'discard'>();
 
@@ -67,9 +74,32 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
   };
 
   const pick = async (exercise: Exercise) => {
-    setPicking(false);
+    const entryId = picking?.swapEntryId;
+    setPicking(undefined);
+    if (entryId !== undefined) {
+      await swap(entryId, exercise);
+      return;
+    }
     const result = await addWorkoutExercise(services, { workoutId, exerciseId: exercise.id });
     if (report(result)) setChosenId(result.value.id);
+  };
+
+  const swap = async (entryId: Id, exercise: Exercise) => {
+    setBusyEntry(undefined);
+    const result = await swapWorkoutExercise(services, {
+      workoutId,
+      entryId,
+      exerciseId: exercise.id,
+    });
+    if (report(result)) setChosenId(result.value.id);
+  };
+
+  const postpone = async (entryId: Id) => {
+    setBusyEntry(undefined);
+    // Bez wyboru rozwinie się następne niedokończone ćwiczenie.
+    if (report(await postponeWorkoutExercise(services, { workoutId, entryId }))) {
+      setChosenId(undefined);
+    }
   };
 
   return (
@@ -85,6 +115,11 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
             key={entry.id}
             entry={entry}
             exercise={byId.get(entry.exerciseId)}
+            replaces={
+              entry.replacesExerciseId === undefined
+                ? undefined
+                : byId.get(entry.replacesExerciseId)?.name
+            }
             sets={setsOf(entry)}
             previous={previous.get(entry.exerciseId)}
             done={isDone(entry)}
@@ -98,6 +133,9 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
               report(await addSet(services, { workoutId, entryId: entry.id, ...values }));
             }}
             onEdit={setEditing}
+            onBusy={() => {
+              setBusyEntry(entry);
+            }}
             onRemove={async () => {
               report(await removeWorkoutExercise(services, { workoutId, entryId: entry.id }));
             }}
@@ -107,7 +145,7 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
       <button
         type="button"
         onClick={() => {
-          setPicking(true);
+          setPicking({});
         }}
         className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-600 font-semibold text-emerald-700 dark:text-emerald-400"
       >
@@ -140,7 +178,27 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
           selected={new Set(workout.entries.map((e) => e.exerciseId))}
           onPick={(exercise) => void pick(exercise)}
           onClose={() => {
-            setPicking(false);
+            setPicking(undefined);
+          }}
+        />
+      )}
+      {busyEntry && (
+        <BusySheet
+          workoutId={workoutId}
+          entryId={busyEntry.id}
+          name={byId.get(busyEntry.exerciseId)?.name ?? 'Nieznane ćwiczenie'}
+          onPostpone={
+            workout.entries.at(-1)?.id === busyEntry.id
+              ? undefined
+              : () => void postpone(busyEntry.id)
+          }
+          onSwap={(exercise) => void swap(busyEntry.id, exercise)}
+          onBrowse={() => {
+            setPicking({ swapEntryId: busyEntry.id });
+            setBusyEntry(undefined);
+          }}
+          onClose={() => {
+            setBusyEntry(undefined);
           }}
         />
       )}
@@ -208,6 +266,7 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
 function EntryCard({
   entry,
   exercise,
+  replaces,
   sets,
   previous,
   done,
@@ -215,10 +274,13 @@ function EntryCard({
   onToggle,
   onAdd,
   onEdit,
+  onBusy,
   onRemove,
 }: {
   readonly entry: WorkoutEntry;
   readonly exercise: Exercise | undefined;
+  /** Nazwa ćwiczenia z planu, gdy to jest zamiennik. */
+  readonly replaces: string | undefined;
   readonly sets: readonly WorkoutSet[];
   readonly previous: WorkoutSet | undefined;
   readonly done: boolean;
@@ -226,6 +288,7 @@ function EntryCard({
   readonly onToggle: () => void;
   readonly onAdd: (values: SetValues) => Promise<void>;
   readonly onEdit: (set: WorkoutSet) => void;
+  readonly onBusy: () => void;
   readonly onRemove: () => Promise<void>;
 }) {
   const name = exercise?.name ?? 'Nieznane ćwiczenie';
@@ -245,6 +308,9 @@ function EntryCard({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">{name}</span>
           <span className="text-sm text-neutral-500 tabular-nums">{progress}</span>
+          {replaces !== undefined && (
+            <span className="text-sm text-neutral-500">zamiast: {replaces}</span>
+          )}
         </span>
         {done && (
           <Check aria-label="Zrobione" className="size-6 text-emerald-600 dark:text-emerald-400" />
@@ -286,12 +352,21 @@ function EntryCard({
           )}
           {/* Po zapisie edytor startuje od wartości ostatniej serii. */}
           <SetEditor
-            key={sets.at(-1)?.id ?? 'first'}
+            key={sets.at(-1)?.id ?? entry.exerciseId}
             initial={initial}
             weightStep={exercise?.weightStep ?? DEFAULT_WEIGHT_STEP}
             submitLabel={`Zapisz serię ${String(sets.length + 1)}`}
             onSubmit={onAdd}
           />
+          {!done && (
+            <button
+              type="button"
+              onClick={onBusy}
+              className="min-h-12 rounded-xl border border-neutral-300 font-semibold text-emerald-700 active:bg-neutral-100 dark:border-neutral-700 dark:text-emerald-400 dark:active:bg-neutral-800"
+            >
+              Zajęte
+            </button>
+          )}
           {sets.length === 0 && (
             <button
               type="button"
