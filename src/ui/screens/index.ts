@@ -9,6 +9,7 @@ import { RecipeFormScreen } from '../recipes/RecipeFormScreen';
 import { TargetsScreen } from '../settings/TargetsScreen';
 import { StockCheckScreen } from '../shopping/StockCheckScreen';
 import { ExerciseFormScreen } from '../training/ExerciseFormScreen';
+import { TemplateFormScreen } from '../training/TemplateFormScreen';
 import { ExercisesScreen } from './ExercisesScreen';
 import { MoreScreen } from './MoreScreen';
 import { PantryScreen } from './PantryScreen';
@@ -36,5 +37,6 @@ export const defaultScreens: ScreenMap = {
   recipeDetails: RecipeDetailsScreen,
   recipeForm: RecipeFormScreen,
   targets: TargetsScreen,
+  templateForm: TemplateFormScreen,
   stockCheck: StockCheckScreen,
 };

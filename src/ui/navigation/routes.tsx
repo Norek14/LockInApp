@@ -18,6 +18,7 @@ export type ScreenMap = Readonly<
     recipeForm: ComponentType;
     stockCheck: ComponentType;
     targets: ComponentType;
+    templateForm: ComponentType;
   }
 >;
 
@@ -56,6 +57,11 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
         ...['/silownia/cwiczenia/nowe', '/silownia/cwiczenia/:id'].map((path): RouteObject => ({
           path,
           element: <screens.exerciseForm />,
+          errorElement: <ScreenError />,
+        })),
+        ...['/silownia/plan/nowy', '/silownia/plan/:id'].map((path): RouteObject => ({
+          path,
+          element: <screens.templateForm />,
           errorElement: <ScreenError />,
         })),
         ...['/przepisy/nowy', '/przepisy/:id/edycja'].map((path): RouteObject => ({

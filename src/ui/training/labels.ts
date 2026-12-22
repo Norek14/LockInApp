@@ -1,4 +1,4 @@
-import type { MovementPattern, Muscle } from '../../domain/model';
+import type { ExerciseTarget, MovementPattern, Muscle } from '../../domain/model';
 
 /** Od góry do dołu; ta sama kolejność w filtrach i sekcjach. */
 export const MUSCLE_LABELS: Readonly<Record<Muscle, string>> = {
@@ -34,3 +34,7 @@ export const PATTERN_LABELS: Readonly<Record<MovementPattern, string>> = {
   core: 'Brzuch',
   other: 'Inny ruch',
 };
+
+/** „3 × 8–12”, a przy stałej liczbie powtórzeń „5 × 5”. */
+export const targetText = ({ sets, repMin, repMax }: ExerciseTarget): string =>
+  `${String(sets)} × ${repMin === repMax ? String(repMin) : `${String(repMin)}–${String(repMax)}`}`;

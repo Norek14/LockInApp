@@ -3,6 +3,7 @@ import { ArchiveRestore } from 'lucide-react';
 import { restoreProduct } from '../../application/products/archive-product';
 import { restoreRecipe } from '../../application/recipes/archive-recipe';
 import { restoreExercise } from '../../application/training/archive-exercise';
+import { restoreTemplate } from '../../application/training/workout-template';
 import type { Id } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
 import type { Result } from '../../domain/shared/result';
@@ -21,7 +22,7 @@ interface ArchivedRow {
 const archivedOnly = <T extends { archivedAt?: number }>(rows: readonly T[]) =>
   rows.filter((r): r is T & { archivedAt: number } => r.archivedAt !== undefined);
 
-/** Zarchiwizowane przepisy, produkty i ćwiczenia z przywracaniem — US-2.3, US-3.5, US-10.3. */
+/** Zarchiwizowane przepisy, produkty, ćwiczenia i treningi z przywracaniem — US-2.3, US-3.5, E10. */
 export function ArchiveScreen() {
   const services = useServices();
   const recipes = useLiveQuery(
@@ -34,6 +35,10 @@ export function ArchiveScreen() {
   );
   const exercises = useLiveQuery(
     async () => archivedOnly(await services.exercises.list({ includeArchived: true })),
+    [services],
+  );
+  const templates = useLiveQuery(
+    async () => archivedOnly(await services.workoutTemplates.list({ includeArchived: true })),
     [services],
   );
 
@@ -57,6 +62,12 @@ export function ArchiveScreen() {
           empty="Brak zarchiwizowanych ćwiczeń"
           rows={exercises}
           restore={(id) => restoreExercise(services, { exerciseId: id })}
+        />
+        <ArchiveSection
+          title="Treningi"
+          empty="Brak zarchiwizowanych treningów"
+          rows={templates}
+          restore={(id) => restoreTemplate(services, { templateId: id })}
         />
       </div>
     </Screen>
