@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArchiveRestore } from 'lucide-react';
 import { restoreProduct } from '../../application/products/archive-product';
 import { restoreRecipe } from '../../application/recipes/archive-recipe';
+import { restoreExercise } from '../../application/training/archive-exercise';
 import type { Id } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
 import type { Result } from '../../domain/shared/result';
@@ -20,7 +21,7 @@ interface ArchivedRow {
 const archivedOnly = <T extends { archivedAt?: number }>(rows: readonly T[]) =>
   rows.filter((r): r is T & { archivedAt: number } => r.archivedAt !== undefined);
 
-/** Zarchiwizowane przepisy i produkty z przywracaniem (`/wiecej/archiwum`) — US-2.3, US-3.5. */
+/** Zarchiwizowane przepisy, produkty i ćwiczenia z przywracaniem — US-2.3, US-3.5, US-10.3. */
 export function ArchiveScreen() {
   const services = useServices();
   const recipes = useLiveQuery(
@@ -29,6 +30,10 @@ export function ArchiveScreen() {
   );
   const products = useLiveQuery(
     async () => archivedOnly(await services.products.list({ includeArchived: true })),
+    [services],
+  );
+  const exercises = useLiveQuery(
+    async () => archivedOnly(await services.exercises.list({ includeArchived: true })),
     [services],
   );
 
@@ -46,6 +51,12 @@ export function ArchiveScreen() {
           empty="Brak zarchiwizowanych produktów"
           rows={products}
           restore={(id) => restoreProduct(services, { productId: id })}
+        />
+        <ArchiveSection
+          title="Ćwiczenia"
+          empty="Brak zarchiwizowanych ćwiczeń"
+          rows={exercises}
+          restore={(id) => restoreExercise(services, { exerciseId: id })}
         />
       </div>
     </Screen>

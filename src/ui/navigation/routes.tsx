@@ -10,6 +10,7 @@ export type ScreenMap = Readonly<
   Record<TabId, ComponentType> & {
     archive: ComponentType;
     backup: ComponentType;
+    exerciseForm: ComponentType;
     import: ComponentType;
     productForm: ComponentType;
     productHistory: ComponentType;
@@ -52,6 +53,11 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.productHistory />,
           errorElement: <ScreenError />,
         },
+        ...['/silownia/cwiczenia/nowe', '/silownia/cwiczenia/:id'].map((path): RouteObject => ({
+          path,
+          element: <screens.exerciseForm />,
+          errorElement: <ScreenError />,
+        })),
         ...['/przepisy/nowy', '/przepisy/:id/edycja'].map((path): RouteObject => ({
           path,
           element: <screens.recipeForm />,
