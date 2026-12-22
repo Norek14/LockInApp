@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { History } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   EMPTY_PRODUCT_FORM,
@@ -12,7 +13,7 @@ import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { ArchiveProductSection } from './ArchiveProductSection';
 import { ProductForm } from './ProductForm';
-import { readBack } from './paths';
+import { fromFormState, productHistoryPath, readBack } from './paths';
 
 /** Dodawanie (`/spizarnia/produkt/nowy`) i edycja (`/spizarnia/produkt/:id`) produktu — US-2.2. */
 export function ProductFormScreen() {
@@ -62,6 +63,16 @@ export function ProductFormScreen() {
   return (
     <Screen title={title} backTo={back}>
       <ProductForm key={id ?? 'new'} defaultValues={defaults} onSubmit={submit} />
+      {existing && (
+        <Link
+          to={productHistoryPath(existing.id)}
+          state={fromFormState(back)}
+          className="mt-4 flex min-h-11 items-center justify-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400"
+        >
+          <History aria-hidden="true" className="size-5" />
+          Historia ruchów
+        </Link>
+      )}
       {existing && existing.archivedAt === undefined && (
         <ArchiveProductSection product={existing} back={back} />
       )}

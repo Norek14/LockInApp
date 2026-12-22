@@ -73,6 +73,7 @@ export interface WeekPlanRepository {
   listAfter(weekStart: IsoDate): Promise<WeekPlan[]>;
   save(plan: WeekPlan): Promise<void>;
   listItems(weekPlanId: Id): Promise<WeekPlanItem[]>;
+  getItem(id: Id): Promise<WeekPlanItem | undefined>;
   saveItem(item: WeekPlanItem): Promise<void>;
   deleteItem(id: Id): Promise<void>;
 }

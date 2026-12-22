@@ -1,4 +1,6 @@
+import { History } from 'lucide-react';
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { adjustStock, stockQuantitySchema } from '../../application/pantry/adjust-stock';
 import { undoStockOperation } from '../../application/pantry/revert-batch';
 import { formatQuantity, type PantryEntry } from '../../domain/pantry';
@@ -8,6 +10,7 @@ import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { useUndoToast } from '../toast/useUndoToast';
 import { UNIT_LABELS } from './labels';
+import { backState, productHistoryPath } from './paths';
 
 interface StockSheetProps {
   readonly entry: PantryEntry;
@@ -23,6 +26,7 @@ export function StockSheet({ entry, onClose }: StockSheetProps) {
   const services = useServices();
   const toast = useToast();
   const showUndo = useUndoToast();
+  const { search } = useLocation();
   const [text, setText] = useState(String(entry.quantity));
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -139,6 +143,14 @@ export function StockSheet({ entry, onClose }: StockSheetProps) {
         >
           Zapisz stan
         </button>
+        <Link
+          to={productHistoryPath(product.id)}
+          state={backState(search)}
+          className="flex min-h-11 items-center justify-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400"
+        >
+          <History aria-hidden="true" className="size-5" />
+          Historia ruchów
+        </Link>
       </form>
     </BottomSheet>
   );

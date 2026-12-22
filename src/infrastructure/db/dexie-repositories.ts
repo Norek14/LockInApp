@@ -93,6 +93,7 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
         await db.weekPlans.put(plan);
       },
       listItems: (weekPlanId) => db.weekPlanItems.where({ weekPlanId }).toArray(),
+      getItem: (id) => db.weekPlanItems.get(id),
       saveItem: async (item) => {
         await db.weekPlanItems.put(item);
       },

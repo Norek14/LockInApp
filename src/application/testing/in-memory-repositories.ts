@@ -169,6 +169,7 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       save: (plan) => write(() => t.weekPlans.put(plan)),
       listItems: (weekPlanId) =>
         Promise.resolve(t.weekPlanItems.filter((i) => i.weekPlanId === weekPlanId)),
+      getItem: (id) => Promise.resolve(t.weekPlanItems.get(id)),
       saveItem: (item) => write(() => t.weekPlanItems.put(item)),
       deleteItem: (id) => write(() => t.weekPlanItems.delete(id)),
     },

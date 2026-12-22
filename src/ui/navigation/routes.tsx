@@ -11,6 +11,7 @@ export type ScreenMap = Readonly<
     backup: ComponentType;
     import: ComponentType;
     productForm: ComponentType;
+    productHistory: ComponentType;
     recipeDetails: ComponentType;
     recipeForm: ComponentType;
     stockCheck: ComponentType;
@@ -45,6 +46,11 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.productForm />,
           errorElement: <ScreenError />,
         })),
+        {
+          path: '/spizarnia/produkt/:id/historia',
+          element: <screens.productHistory />,
+          errorElement: <ScreenError />,
+        },
         ...['/przepisy/nowy', '/przepisy/:id/edycja'].map((path): RouteObject => ({
           path,
           element: <screens.recipeForm />,

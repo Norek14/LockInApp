@@ -3,6 +3,7 @@ import { BackupScreen } from '../backup/BackupScreen';
 import { ImportScreen } from '../import/ImportScreen';
 import type { ScreenMap } from '../navigation/routes';
 import { ProductFormScreen } from '../products/ProductFormScreen';
+import { ProductHistoryScreen } from '../products/ProductHistoryScreen';
 import { RecipeDetailsScreen } from '../recipes/RecipeDetailsScreen';
 import { RecipeFormScreen } from '../recipes/RecipeFormScreen';
 import { TargetsScreen } from '../settings/TargetsScreen';
@@ -23,6 +24,7 @@ export const defaultScreens: ScreenMap = {
   backup: BackupScreen,
   import: ImportScreen,
   productForm: ProductFormScreen,
+  productHistory: ProductHistoryScreen,
   recipeDetails: RecipeDetailsScreen,
   recipeForm: RecipeFormScreen,
   targets: TargetsScreen,

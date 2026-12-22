@@ -266,7 +266,10 @@ export function describeRepositoryContract(
         expect(await repos.weekPlans.getById(plan.id)).toEqual(plan);
         expect(await repos.weekPlans.listItems(plan.id)).toHaveLength(2);
 
+        expect(await repos.weekPlans.getItem(item.id)).toEqual({ ...item, portionsDone: 2 });
+
         await repos.weekPlans.deleteItem(item.id);
+        expect(await repos.weekPlans.getItem(item.id)).toBeUndefined();
         const items = await repos.weekPlans.listItems(plan.id);
         expect(items.map((i) => i.recipeId)).toEqual(['r2']);
       });
