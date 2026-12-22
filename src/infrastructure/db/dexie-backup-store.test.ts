@@ -7,9 +7,9 @@ import { createDexieBackupStore } from './dexie-backup-store';
 import { LockInDb } from './lockin-db';
 import { schemaVersions, type SchemaVersion } from './schema';
 
-/** Hipotetyczna v2 (jak w `migrations.test.ts`): pole wyliczane w `upgrade`. */
-const exampleV2: SchemaVersion = {
-  version: 2,
+/** Hipotetyczna v3 (jak w `migrations.test.ts`): pole wyliczane w `upgrade`. */
+const exampleV3: SchemaVersion = {
+  version: 3,
   stores: { products: 'id, &slug, name, category, isStaple' },
   upgrade: async (tx) => {
     await tx
@@ -27,8 +27,8 @@ afterEach(async () => {
 });
 
 describe('DexieBackupStore.migrate', () => {
-  it('kopia z v1 → dane po migracjach bieżącego schematu (v2), bez śladu bazy tymczasowej', async () => {
-    const db = new LockInDb('lockin-backup-migrate', [...schemaVersions, exampleV2]);
+  it('kopia z v1 → dane po migracjach bieżącego schematu (v3), bez śladu bazy tymczasowej', async () => {
+    const db = new LockInDb('lockin-backup-migrate', [...schemaVersions, exampleV3]);
     opened.push(db);
     const store = createDexieBackupStore(db);
     const product = aProduct({ name: 'Łosoś' });
@@ -38,7 +38,7 @@ describe('DexieBackupStore.migrate', () => {
       settings: [{ key: 'mealsPerDay', value: 4 }],
     });
 
-    expect(store.schemaVersion).toBe(2);
+    expect(store.schemaVersion).toBe(3);
     expect(migrated.products).toEqual([{ ...product, searchName: 'łosoś' }]);
     expect(migrated.settings).toEqual([{ key: 'mealsPerDay', value: 4 }]);
     expect(migrated.recipes).toEqual([]);
@@ -46,7 +46,7 @@ describe('DexieBackupStore.migrate', () => {
   });
 
   it('dane niepasujące do starego schematu (duplikat slugu) → odrzucenie', async () => {
-    const db = new LockInDb('lockin-backup-migrate-bad', [...schemaVersions, exampleV2]);
+    const db = new LockInDb('lockin-backup-migrate-bad', [...schemaVersions, exampleV3]);
     opened.push(db);
     const store = createDexieBackupStore(db);
 

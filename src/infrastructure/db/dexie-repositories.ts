@@ -5,6 +5,7 @@ import { createDexieBackupStore } from './dexie-backup-store';
 import type { LockInDb } from './lockin-db';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
+const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWork: UnitOfWork } {
@@ -114,6 +115,49 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       set: async (key, value) => {
         await db.settings.put({ key, value });
       },
+    },
+
+    exercises: {
+      getById: (id) => db.exercises.get(id),
+      getBySlug: (slug) => db.exercises.get({ slug }),
+      list: async (options) => {
+        const rows = await db.exercises.toArray();
+        return (options?.includeArchived ? rows : rows.filter(notArchived)).sort(byName);
+      },
+      save: async (exercise) => {
+        await db.exercises.put(exercise);
+      },
+    },
+
+    workoutTemplates: {
+      getById: (id) => db.workoutTemplates.get(id),
+      list: async (options) => {
+        const rows = await db.workoutTemplates.toArray();
+        return (options?.includeArchived ? rows : rows.filter(notArchived)).sort(byPosition);
+      },
+      save: async (template) => {
+        await db.workoutTemplates.put(template);
+      },
+    },
+
+    workouts: {
+      getById: (id) => db.workouts.get(id),
+      getActive: () =>
+        db.workouts
+          .orderBy('startedAt')
+          .reverse()
+          .filter((w) => w.finishedAt === undefined)
+          .first(),
+      list: () => db.workouts.orderBy('startedAt').reverse().toArray(),
+      save: async (workout) => {
+        await db.workouts.put(workout);
+      },
+      listSets: (workoutId) => db.workoutSets.where({ workoutId }).sortBy('createdAt'),
+      listSetsByExercise: (exerciseId) => db.workoutSets.where({ exerciseId }).sortBy('createdAt'),
+      saveSet: async (set) => {
+        await db.workoutSets.put(set);
+      },
+      deleteSet: (id) => db.workoutSets.delete(id),
     },
 
     backup: createDexieBackupStore(db),

@@ -1,4 +1,5 @@
 import type {
+  Exercise,
   PantryStock,
   Product,
   Recipe,
@@ -7,6 +8,9 @@ import type {
   StockMovement,
   WeekPlan,
   WeekPlanItem,
+  Workout,
+  WorkoutSet,
+  WorkoutTemplate,
 } from '../../domain/model';
 
 let seq = 0;
@@ -95,5 +99,45 @@ export const aShoppingCheck = (overrides: Partial<ShoppingCheck> = {}): Shopping
   weekPlanId: 'plan-x',
   productId: 'product-x',
   packages: 1,
+  ...overrides,
+});
+
+export const anExercise = (overrides: Partial<Exercise> = {}): Exercise => {
+  const id = overrides.id ?? nextId('exercise');
+  return {
+    id,
+    slug: id,
+    name: 'Lat pulldown',
+    muscle: 'back',
+    pattern: 'vertical_pull',
+    weightStep: 2500,
+    ...overrides,
+  };
+};
+
+export const aWorkoutTemplate = (overrides: Partial<WorkoutTemplate> = {}): WorkoutTemplate => ({
+  id: nextId('template'),
+  name: 'Góra A',
+  position: 0,
+  exercises: [],
+  ...overrides,
+});
+
+export const aWorkout = (overrides: Partial<Workout> = {}): Workout => ({
+  id: nextId('workout'),
+  name: 'Góra A',
+  startedAt: 1_700_000_000_000,
+  entries: [],
+  ...overrides,
+});
+
+export const aWorkoutSet = (overrides: Partial<WorkoutSet> = {}): WorkoutSet => ({
+  id: nextId('set'),
+  workoutId: 'workout-x',
+  entryId: 'entry-x',
+  exerciseId: 'exercise-x',
+  weight: 50_000,
+  reps: 10,
+  createdAt: 1_700_000_000_000,
   ...overrides,
 });

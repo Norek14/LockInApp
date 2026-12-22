@@ -1,4 +1,5 @@
 import type {
+  Exercise,
   PantryStock,
   Product,
   Recipe,
@@ -9,6 +10,9 @@ import type {
   StockMovement,
   WeekPlan,
   WeekPlanItem,
+  Workout,
+  WorkoutSet,
+  WorkoutTemplate,
 } from '../../domain/model';
 
 /** Wpis tabeli ustawień: para klucz → wartość zgodna z typem klucza. */
@@ -27,6 +31,10 @@ export interface BackupTables {
   readonly weekPlanItems: readonly WeekPlanItem[];
   readonly shoppingChecks: readonly ShoppingCheck[];
   readonly settings: readonly SettingEntry[];
+  readonly exercises: readonly Exercise[];
+  readonly workoutTemplates: readonly WorkoutTemplate[];
+  readonly workouts: readonly Workout[];
+  readonly workoutSets: readonly WorkoutSet[];
 }
 
 export type BackupTableName = keyof BackupTables;

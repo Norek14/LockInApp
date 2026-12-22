@@ -9,6 +9,7 @@ import {
   aStock,
   aWeekPlan,
   aWeekPlanItem,
+  aWorkout,
 } from '../testing/fixtures';
 import { createTestServices } from '../testing/test-services';
 import { BACKUP_FORMAT } from './backup-file';
@@ -85,13 +86,20 @@ describe('readBackup + restoreBackup', () => {
       weekPlanItems: [],
       shoppingChecks: [],
       settings: [],
+      exercises: [],
+      workoutTemplates: [],
+      workouts: [],
+      workoutSets: [],
     });
     const backup = await readBackup(services, file);
     if (!backup.ok) throw new Error(backup.error.message);
     expect(await restoreBackup(services, backup.value)).toEqual({ ok: true, value: undefined });
 
     expect(await services.backup.readAll()).toEqual(before);
-    expect(backup.value).toMatchObject({ exportedAt: EXPORTED_AT, schemaVersion: 1 });
+    expect(backup.value).toMatchObject({
+      exportedAt: EXPORTED_AT,
+      schemaVersion: services.backup.schemaVersion,
+    });
   });
 
   it('przywrócenie zastępuje bieżące dane, data kopii = chwila eksportu', async () => {
@@ -152,6 +160,27 @@ describe('readBackup + restoreBackup', () => {
     ).toBe(
       'Plik kopii jest uszkodzony (recipeIngredients, wiersz 1, productId: odwołanie do nieistniejącego rekordu)',
     );
+  });
+
+  it('kopia sprzed modułu siłowni (v1) → tabele treningowe są puste', async () => {
+    const product = aProduct();
+    const result = await readBackup(createTestServices(), backupJson({ products: [product] }));
+    expect(result.ok && result.value.tables).toMatchObject({
+      products: [product],
+      exercises: [],
+      workoutTemplates: [],
+      workouts: [],
+      workoutSets: [],
+    });
+  });
+
+  it('trening z nieznanym ćwiczeniem → uszkodzona kopia ze wskazaniem miejsca', async () => {
+    const workout = aWorkout({ entries: [{ id: 'e', exerciseId: 'brak' }] });
+    const result = await readBackup(
+      createTestServices(),
+      backupJson({ workouts: [workout] }, { schemaVersion: 2 }),
+    );
+    expect(result.ok || result.error.message).toContain('workouts, wiersz 1, entries.0.exerciseId');
   });
 
   it('kopia z nowszej wersji schematu → prośba o aktualizację aplikacji', async () => {

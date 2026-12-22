@@ -1,4 +1,5 @@
 import type {
+  Exercise,
   Id,
   IsoDate,
   PantryStock,
@@ -11,6 +12,9 @@ import type {
   StockMovement,
   WeekPlan,
   WeekPlanItem,
+  Workout,
+  WorkoutSet,
+  WorkoutTemplate,
 } from '../../domain/model';
 import type { BackupStore } from './backup';
 
@@ -90,6 +94,35 @@ export interface SettingsRepository {
   set<K extends SettingKey>(key: K, value: Settings[K]): Promise<void>;
 }
 
+export interface ExerciseRepository {
+  getById(id: Id): Promise<Exercise | undefined>;
+  getBySlug(slug: string): Promise<Exercise | undefined>;
+  /** Domyślnie bez zarchiwizowanych; posortowane po nazwie. */
+  list(options?: ListOptions): Promise<Exercise[]>;
+  save(exercise: Exercise): Promise<void>;
+}
+
+export interface WorkoutTemplateRepository {
+  getById(id: Id): Promise<WorkoutTemplate | undefined>;
+  /** Domyślnie bez zarchiwizowanych; posortowane po `position`. */
+  list(options?: ListOptions): Promise<WorkoutTemplate[]>;
+  save(template: WorkoutTemplate): Promise<void>;
+}
+
+export interface WorkoutRepository {
+  getById(id: Id): Promise<Workout | undefined>;
+  /** Trening w toku (bez `finishedAt`). */
+  getActive(): Promise<Workout | undefined>;
+  /** Od najnowszego. */
+  list(): Promise<Workout[]>;
+  save(workout: Workout): Promise<void>;
+  /** Serie w kolejności zapisu. */
+  listSets(workoutId: Id): Promise<WorkoutSet[]>;
+  listSetsByExercise(exerciseId: Id): Promise<WorkoutSet[]>;
+  saveSet(set: WorkoutSet): Promise<void>;
+  deleteSet(id: Id): Promise<void>;
+}
+
 export interface Repositories {
   readonly products: ProductRepository;
   readonly recipes: RecipeRepository;
@@ -98,5 +131,8 @@ export interface Repositories {
   readonly weekPlans: WeekPlanRepository;
   readonly shoppingChecks: ShoppingCheckRepository;
   readonly settings: SettingsRepository;
+  readonly exercises: ExerciseRepository;
+  readonly workoutTemplates: WorkoutTemplateRepository;
+  readonly workouts: WorkoutRepository;
   readonly backup: BackupStore;
 }

@@ -914,10 +914,9 @@ Cel: na siłowni od razu wiadomo, co i jakim ciężarem robić, także gdy maszy
 | Tabela | Kluczowe pola | Uwagi |
 | --- | --- | --- |
 | `exercises` | id, slug, name, muscle, pattern, weightStep, note?, archivedAt? | `pattern` (np. przyciąganie pionowe) łączy ćwiczenia, które mogą się zastępować |
-| `workoutTemplates` | id, name, position, archivedAt? | Np. „Góra A”, „Dół A” |
-| `templateExercises` | id, templateId, exerciseId, position, sets, repMin, repMax | Cel, np. 3 × 8–12 |
-| `workouts` | id, templateId?, startedAt, finishedAt? | Najwyżej jeden niezakończony |
-| `workoutSets` | id, workoutId, exerciseId, templateExerciseId?, position, weight, reps, createdAt | `exerciseId` = ćwiczenie faktycznie wykonane, także po zamianie |
+| `workoutTemplates` | id, name, position, exercises\[\], archivedAt? | Np. „Dół A”; ćwiczenia w szablonie z celem (np. 3 × 8–12), kolejność = kolejność tablicy |
+| `workouts` | id, templateId?, name, startedAt, finishedAt?, entries\[\] | `entries` to migawka szablonu z zamianami i kolejnością; najwyżej jeden trening niezakończony |
+| `workoutSets` | id, workoutId, entryId, exerciseId, weight, reps, createdAt | `exerciseId` = ćwiczenie faktycznie wykonane, także po zamianie |
 
 - Ciężar to **liczba całkowita w gramach** (22,5 kg = 22 500), nigdy float; w UI kilogramy z przecinkiem.
 - Przy hantlach zapisujemy ciężar jednego hantla; 0 = masa własnego ciała.

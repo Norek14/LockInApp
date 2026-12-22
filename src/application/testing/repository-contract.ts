@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Repositories, UnitOfWork } from '../ports';
 import {
   aMovement,
+  anExercise,
   anIngredient,
   aProduct,
   aRecipe,
@@ -9,6 +10,9 @@ import {
   aStock,
   aWeekPlan,
   aWeekPlanItem,
+  aWorkout,
+  aWorkoutSet,
+  aWorkoutTemplate,
 } from './fixtures';
 
 export type RepositoryHarness = Repositories & { unitOfWork: UnitOfWork };
@@ -339,11 +343,86 @@ export function describeRepositoryContract(
       });
     });
 
+    describe('exercises', () => {
+      it('zapisuje, czyta po id i slug, listuje aktywne po polsku; slug unikalny', async () => {
+        const row = anExercise({ slug: 'wioslowanie', name: 'Wiosłowanie', note: 'bark' });
+        const old = anExercise({ name: 'Stare', archivedAt: 1 });
+        const lunge = anExercise({ name: 'Łydki' });
+        for (const e of [row, old, lunge]) await repos.exercises.save(e);
+
+        expect(await repos.exercises.getById(row.id)).toEqual(row);
+        expect(await repos.exercises.getBySlug('wioslowanie')).toEqual(row);
+        expect(await repos.exercises.list()).toEqual([lunge, row]);
+        expect(await repos.exercises.list({ includeArchived: true })).toHaveLength(3);
+        await rejectsWithConstraint(repos.exercises.save(anExercise({ slug: 'wioslowanie' })));
+      });
+    });
+
+    describe('workoutTemplates', () => {
+      it('listuje aktywne szablony w kolejności planu, z ćwiczeniami', async () => {
+        const target = { sets: 3, repMin: 6, repMax: 10 };
+        const second = aWorkoutTemplate({ position: 1 });
+        const first = aWorkoutTemplate({
+          position: 0,
+          exercises: [
+            { id: 'b', exerciseId: 'przysiad', target },
+            { id: 'a', exerciseId: 'uginanie', target },
+          ],
+        });
+        const old = aWorkoutTemplate({ position: 2, archivedAt: 1 });
+        for (const t of [second, first, old]) await repos.workoutTemplates.save(t);
+
+        expect(await repos.workoutTemplates.list()).toEqual([first, second]);
+        expect(await repos.workoutTemplates.list({ includeArchived: true })).toHaveLength(3);
+        expect(await repos.workoutTemplates.getById(old.id)).toEqual(old);
+      });
+    });
+
+    describe('workouts', () => {
+      it('zwraca trening w toku i listuje od najnowszego', async () => {
+        const old = aWorkout({ startedAt: 10, finishedAt: 20 });
+        const recent = aWorkout({ startedAt: 30, finishedAt: 40 });
+        const active = aWorkout({ startedAt: 50 });
+        await repos.workouts.save(recent);
+        await repos.workouts.save(old);
+        expect(await repos.workouts.getActive()).toBeUndefined();
+
+        await repos.workouts.save(active);
+
+        expect(await repos.workouts.getActive()).toEqual(active);
+        expect(await repos.workouts.list()).toEqual([active, recent, old]);
+        expect(await repos.workouts.getById(old.id)).toEqual(old);
+      });
+
+      it('serie: po treningu i po ćwiczeniu w kolejności zapisu, edycja i usunięcie', async () => {
+        const later = aWorkoutSet({ workoutId: 'w1', exerciseId: 'e1', createdAt: 2 });
+        const earlier = aWorkoutSet({ workoutId: 'w1', exerciseId: 'e2', createdAt: 1 });
+        const next = aWorkoutSet({ workoutId: 'w2', exerciseId: 'e1', createdAt: 3 });
+        for (const s of [next, later, earlier]) await repos.workouts.saveSet(s);
+        expect(await repos.workouts.listSets('w1')).toEqual([earlier, later]);
+        expect(await repos.workouts.listSetsByExercise('e1')).toEqual([later, next]);
+
+        await repos.workouts.saveSet({ ...later, reps: 7 });
+        await repos.workouts.deleteSet(earlier.id);
+
+        expect(await repos.workouts.listSets('w1')).toEqual([{ ...later, reps: 7 }]);
+      });
+    });
+
     describe('backup', () => {
       const fullDatabase = () => {
         const product = aProduct({ slug: 'ryz' });
         const recipe = aRecipe({ slug: 'owsianka' });
         const plan = aWeekPlan();
+        const exercise = anExercise();
+        const target = { sets: 3, repMin: 8, repMax: 12 };
+        const template = aWorkoutTemplate({
+          exercises: [{ id: 'te', exerciseId: exercise.id, target }],
+        });
+        const workout = aWorkout({
+          templateId: template.id,
+          entries: [{ id: 'entry', exerciseId: exercise.id, target }],
+        });
         return {
           products: [product],
           recipes: [recipe],
@@ -354,6 +433,12 @@ export function describeRepositoryContract(
           weekPlanItems: [aWeekPlanItem({ weekPlanId: plan.id, recipeId: recipe.id })],
           shoppingChecks: [aShoppingCheck({ weekPlanId: plan.id, productId: product.id })],
           settings: [{ key: 'mealsPerDay' as const, value: 4 }],
+          exercises: [exercise],
+          workoutTemplates: [template],
+          workouts: [workout],
+          workoutSets: [
+            aWorkoutSet({ workoutId: workout.id, entryId: 'entry', exerciseId: exercise.id }),
+          ],
         };
       };
 

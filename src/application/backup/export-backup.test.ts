@@ -60,6 +60,10 @@ describe('exportBackup', () => {
         weekPlanItems: [],
         shoppingChecks: [],
         settings: [{ key: 'mealsPerDay', value: 4 }],
+        exercises: [],
+        workoutTemplates: [],
+        workouts: [],
+        workoutSets: [],
       },
     });
     expect(await services.settings.get('lastBackupAt')).toBe(now);

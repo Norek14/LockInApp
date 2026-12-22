@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { aProduct } from '../../application/testing/fixtures';
+import { anExercise, aProduct } from '../../application/testing/fixtures';
 import type { Product } from '../../domain/model';
 import { LockInDb } from './lockin-db';
 import { schemaVersions, type SchemaVersion } from './schema';
@@ -32,7 +32,42 @@ describe('migracje schematu', () => {
     expect([...versions].sort((a, b) => a - b)).toEqual(versions);
   });
 
-  it('v1 → v2: migracja wykonuje się automatycznie, dane zostają zachowane', async () => {
+  it('v1 → v2 (siłownia): dane kuchni bez zmian, nowe tabele puste i gotowe do zapisu', async () => {
+    const name = 'lockin-migration-gym';
+    const before = new LockInDb(
+      name,
+      schemaVersions.filter((v) => v.version === 1),
+    );
+    const product = aProduct({ name: 'Łosoś' });
+    await before.products.add(product);
+    await before.settings.put({ key: 'mealsPerDay', value: 4 });
+    before.close();
+
+    const after = new LockInDb(
+      name,
+      schemaVersions.filter((v) => v.version <= 2),
+    );
+    await after.open();
+
+    expect(after.verno).toBe(2);
+    expect(await after.products.toArray()).toEqual([product]);
+    expect((await after.settings.get('mealsPerDay'))?.value).toBe(4);
+    for (const table of [
+      after.exercises,
+      after.workoutTemplates,
+      after.workouts,
+      after.workoutSets,
+    ]) {
+      expect(await table.count()).toBe(0);
+    }
+    const exercise = anExercise();
+    await after.exercises.add(exercise);
+    expect(await after.exercises.get(exercise.id)).toEqual(exercise);
+
+    await after.delete();
+  });
+
+  it('przykład z upgrade: migracja wykonuje się automatycznie, dane zostają zachowane', async () => {
     const name = 'lockin-migration-v1-v2';
     const v1 = schemaVersions.filter((v) => v.version === 1);
 

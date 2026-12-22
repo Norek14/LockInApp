@@ -30,4 +30,14 @@ export const schemaVersions: readonly SchemaVersion[] = [
       settings: 'key',
     },
   },
+  // Moduł siłowni (US-10.1): tylko nowe tabele, dane kuchni bez zmian.
+  {
+    version: 2,
+    stores: {
+      exercises: 'id, &slug',
+      workoutTemplates: 'id',
+      workouts: 'id, startedAt',
+      workoutSets: 'id, workoutId, exerciseId',
+    },
+  },
 ];

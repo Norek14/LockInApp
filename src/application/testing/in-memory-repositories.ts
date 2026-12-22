@@ -1,4 +1,5 @@
 import type {
+  Exercise,
   PantryStock,
   Product,
   Recipe,
@@ -9,15 +10,24 @@ import type {
   StockMovement,
   WeekPlan,
   WeekPlanItem,
+  Workout,
+  WorkoutSet,
+  WorkoutTemplate,
 } from '../../domain/model';
 import type { BackupTableName, Repositories, SettingEntry, UnitOfWork } from '../ports';
 import { InMemoryTable } from './in-memory-table';
 
-/** Odpowiada bieżącej wersji schematu Dexie; repozytoria w pamięci nie mają migracji. */
-const IN_MEMORY_SCHEMA_VERSION = 1;
+/**
+ * Odpowiada bieżącej wersji schematu Dexie. Repozytoria w pamięci nie mają migracji: wersja 2
+ * tylko dodaje tabele, a brakujące uzupełnia walidacja kopii.
+ */
+const IN_MEMORY_SCHEMA_VERSION = 2;
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
-const byCreatedAt = (a: StockMovement, b: StockMovement) => a.createdAt - b.createdAt;
+const byCreatedAt = (a: { createdAt: number }, b: { createdAt: number }) =>
+  a.createdAt - b.createdAt;
+const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+const byNewest = (a: Workout, b: Workout) => b.startedAt - a.startedAt;
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 /** Synchroniczny zapis opakowany w promise (jak asynchroniczne API Dexie). */
@@ -56,6 +66,10 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       [(c) => `${c.weekPlanId}|${c.productId}`],
     ),
     settings: new InMemoryTable<SettingRow>((s) => s.key),
+    exercises: new InMemoryTable<Exercise>((e) => e.id, [(e) => e.slug]),
+    workoutTemplates: new InMemoryTable<WorkoutTemplate>((w) => w.id),
+    workouts: new InMemoryTable<Workout>((w) => w.id),
+    workoutSets: new InMemoryTable<WorkoutSet>((s) => s.id),
   };
   const tables = Object.values(t) as InMemoryTable<unknown>[];
   let depth = 0;
@@ -187,6 +201,41 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       set: (key, value) => write(() => t.settings.put({ key, value })),
     },
 
+    exercises: {
+      getById: (id) => Promise.resolve(t.exercises.get(id)),
+      getBySlug: (slug) => Promise.resolve(t.exercises.find((e) => e.slug === slug)),
+      list: (options) =>
+        Promise.resolve(
+          t.exercises.filter(options?.includeArchived ? undefined : notArchived).sort(byName),
+        ),
+      save: (exercise) => write(() => t.exercises.put(exercise)),
+    },
+
+    workoutTemplates: {
+      getById: (id) => Promise.resolve(t.workoutTemplates.get(id)),
+      list: (options) =>
+        Promise.resolve(
+          t.workoutTemplates
+            .filter(options?.includeArchived ? undefined : notArchived)
+            .sort(byPosition),
+        ),
+      save: (template) => write(() => t.workoutTemplates.put(template)),
+    },
+
+    workouts: {
+      getById: (id) => Promise.resolve(t.workouts.get(id)),
+      getActive: () =>
+        Promise.resolve(t.workouts.filter((w) => w.finishedAt === undefined).sort(byNewest)[0]),
+      list: () => Promise.resolve(t.workouts.filter().sort(byNewest)),
+      save: (workout) => write(() => t.workouts.put(workout)),
+      listSets: (workoutId) =>
+        Promise.resolve(t.workoutSets.filter((s) => s.workoutId === workoutId).sort(byCreatedAt)),
+      listSetsByExercise: (exerciseId) =>
+        Promise.resolve(t.workoutSets.filter((s) => s.exerciseId === exerciseId).sort(byCreatedAt)),
+      saveSet: (set) => write(() => t.workoutSets.put(set)),
+      deleteSet: (id) => write(() => t.workoutSets.delete(id)),
+    },
+
     backup: {
       schemaVersion: IN_MEMORY_SCHEMA_VERSION,
       readAll: () =>
@@ -200,9 +249,13 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
           weekPlanItems: t.weekPlanItems.filter(),
           shoppingChecks: t.shoppingChecks.filter(),
           settings: t.settings.filter() as SettingEntry[],
+          exercises: t.exercises.filter(),
+          workoutTemplates: t.workoutTemplates.filter(),
+          workouts: t.workouts.filter(),
+          workoutSets: t.workoutSets.filter(),
         }),
       migrate: (schemaVersion, data) =>
-        schemaVersion === IN_MEMORY_SCHEMA_VERSION
+        schemaVersion <= IN_MEMORY_SCHEMA_VERSION
           ? Promise.resolve(data)
           : Promise.reject(new Error(`Brak migracji z wersji ${String(schemaVersion)}`)),
       replaceAll: (data) =>

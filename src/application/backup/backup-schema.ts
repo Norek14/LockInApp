@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   BASE_UNITS,
+  MOVEMENT_PATTERNS,
+  MUSCLES,
   PRODUCT_CATEGORIES,
   RECIPE_CATEGORIES,
   RECIPE_TASTES,
@@ -118,6 +120,57 @@ const setting = z.discriminatedUnion('key', [
   z.object({ key: z.literal('importVersion'), value: z.string() }),
 ]);
 
+const exercise = z.object({
+  id,
+  slug: z.string().min(1),
+  name: z.string().min(1),
+  muscle: z.enum(MUSCLES),
+  pattern: z.enum(MOVEMENT_PATTERNS),
+  weightStep: z.int().positive(),
+  note: z.string().exactOptional(),
+  archivedAt: timestamp.exactOptional(),
+});
+
+const exerciseTarget = z.object({
+  sets: z.int().positive(),
+  repMin: z.int().positive(),
+  repMax: z.int().positive(),
+});
+
+const workoutTemplate = z.object({
+  id,
+  name: z.string().min(1),
+  position: z.int().nonnegative(),
+  exercises: z.array(z.object({ id, exerciseId: id, target: exerciseTarget })),
+  archivedAt: timestamp.exactOptional(),
+});
+
+const workout = z.object({
+  id,
+  templateId: id.exactOptional(),
+  name: z.string().min(1),
+  startedAt: timestamp,
+  finishedAt: timestamp.exactOptional(),
+  entries: z.array(
+    z.object({
+      id,
+      exerciseId: id,
+      replacesExerciseId: id.exactOptional(),
+      target: exerciseTarget.exactOptional(),
+    }),
+  ),
+});
+
+const workoutSet = z.object({
+  id,
+  workoutId: id,
+  entryId: id,
+  exerciseId: id,
+  weight: z.int().nonnegative(),
+  reps: z.int().positive(),
+  createdAt: timestamp,
+});
+
 /** Tabele w kształcie bieżącej wersji schematu; brak tabeli w pliku = pusta tabela. */
 export const backupTablesSchema = z
   .object({
@@ -130,23 +183,30 @@ export const backupTablesSchema = z
     weekPlanItems: z.array(weekPlanItem).default([]),
     shoppingChecks: z.array(shoppingCheck).default([]),
     settings: z.array(setting).default([]),
+    exercises: z.array(exercise).default([]),
+    workoutTemplates: z.array(workoutTemplate).default([]),
+    workouts: z.array(workout).default([]),
+    workoutSets: z.array(workoutSet).default([]),
   })
   .superRefine((tables, ctx) => {
     const productIds = new Set(tables.products.map((p) => p.id));
     const recipeIds = new Set(tables.recipes.map((r) => r.id));
     const planIds = new Set(tables.weekPlans.map((p) => p.id));
+    const exerciseIds = new Set(tables.exercises.map((e) => e.id));
     const check = (
       table: keyof typeof tables,
       rows: readonly unknown[],
       field: string,
       known: ReadonlySet<string>,
+      /** Położenie wierszy zagnieżdżonych w rekordzie, np. `[3, 'entries']`. */
+      parent: readonly (string | number)[] = [],
     ) => {
       rows.forEach((row, index) => {
         const value = (row as Record<string, unknown>)[field];
         if (typeof value === 'string' && !known.has(value)) {
           ctx.addIssue({
             code: 'custom',
-            path: [table, index, field],
+            path: [table, ...parent, index, field],
             message: 'odwołanie do nieistniejącego rekordu',
           });
         }
@@ -160,4 +220,30 @@ export const backupTablesSchema = z
     check('weekPlanItems', tables.weekPlanItems, 'recipeId', recipeIds);
     check('shoppingChecks', tables.shoppingChecks, 'weekPlanId', planIds);
     check('shoppingChecks', tables.shoppingChecks, 'productId', productIds);
+    tables.workoutTemplates.forEach((t, i) => {
+      check('workoutTemplates', t.exercises, 'exerciseId', exerciseIds, [i, 'exercises']);
+    });
+    check(
+      'workouts',
+      tables.workouts,
+      'templateId',
+      new Set(tables.workoutTemplates.map((t) => t.id)),
+    );
+    tables.workouts.forEach((w, i) => {
+      check('workouts', w.entries, 'exerciseId', exerciseIds, [i, 'entries']);
+      check('workouts', w.entries, 'replacesExerciseId', exerciseIds, [i, 'entries']);
+    });
+    check(
+      'workoutSets',
+      tables.workoutSets,
+      'workoutId',
+      new Set(tables.workouts.map((w) => w.id)),
+    );
+    check('workoutSets', tables.workoutSets, 'exerciseId', exerciseIds);
+    check(
+      'workoutSets',
+      tables.workoutSets,
+      'entryId',
+      new Set(tables.workouts.flatMap((w) => w.entries.map((e) => e.id))),
+    );
   }) satisfies z.ZodType<BackupTables>;
