@@ -7,6 +7,7 @@ import { DEFAULT_PATH, tabs, type TabId } from './tabs';
 /** Ekrany zakładek + ekrany podrzędne (otwierane z zakładki, zakładka zostaje podświetlona). */
 export type ScreenMap = Readonly<
   Record<TabId, ComponentType> & {
+    archive: ComponentType;
     backup: ComponentType;
     import: ComponentType;
     productForm: ComponentType;
@@ -36,6 +37,7 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.stockCheck />,
           errorElement: <ScreenError />,
         },
+        { path: '/wiecej/archiwum', element: <screens.archive />, errorElement: <ScreenError /> },
         { path: '/wiecej/kopia', element: <screens.backup />, errorElement: <ScreenError /> },
         { path: '/wiecej/cele', element: <screens.targets />, errorElement: <ScreenError /> },
         ...['/spizarnia/produkt/nowy', '/spizarnia/produkt/:id'].map((path): RouteObject => ({

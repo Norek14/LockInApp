@@ -1,3 +1,4 @@
+import { ArchiveScreen } from '../archive/ArchiveScreen';
 import { BackupScreen } from '../backup/BackupScreen';
 import { ImportScreen } from '../import/ImportScreen';
 import type { ScreenMap } from '../navigation/routes';
@@ -18,6 +19,7 @@ export const defaultScreens: ScreenMap = {
   recipes: RecipesScreen,
   shopping: ShoppingScreen,
   more: MoreScreen,
+  archive: ArchiveScreen,
   backup: BackupScreen,
   import: ImportScreen,
   productForm: ProductFormScreen,

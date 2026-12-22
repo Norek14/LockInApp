@@ -10,6 +10,7 @@ import { PRODUCT_CATEGORIES } from '../../domain/model';
 import { Screen } from '../components/Screen';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
+import { ArchiveProductSection } from './ArchiveProductSection';
 import { ProductForm } from './ProductForm';
 import { readBack } from './paths';
 
@@ -61,6 +62,9 @@ export function ProductFormScreen() {
   return (
     <Screen title={title} backTo={back}>
       <ProductForm key={id ?? 'new'} defaultValues={defaults} onSubmit={submit} />
+      {existing && existing.archivedAt === undefined && (
+        <ArchiveProductSection product={existing} back={back} />
+      )}
     </Screen>
   );
 }

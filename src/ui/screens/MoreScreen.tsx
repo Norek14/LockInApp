@@ -1,4 +1,4 @@
-import { ChevronRight, DatabaseBackup, FileUp, Target } from 'lucide-react';
+import { Archive, ChevronRight, DatabaseBackup, FileUp, Target } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { plural } from '../../domain/shared/plural';
@@ -6,7 +6,7 @@ import { Screen } from '../components/Screen';
 import { useSavedTargets } from '../plan/usePlanTargets';
 import { formatBackupDate } from '../backup/format';
 import { useLastBackupAt } from '../backup/useLastBackupAt';
-import { BACKUP_PATH, TARGETS_PATH } from '../settings/paths';
+import { ARCHIVE_PATH, BACKUP_PATH, TARGETS_PATH } from '../settings/paths';
 import { StorageStatusCard } from '../storage/StorageStatusCard';
 
 export function MoreScreen() {
@@ -44,6 +44,11 @@ export function MoreScreen() {
                   ? 'Jeszcze nie zrobiona'
                   : `Ostatnia: ${formatBackupDate(lastBackupAt)}`
             }
+          />
+          <MoreLink
+            to={ARCHIVE_PATH}
+            icon={<Archive aria-hidden="true" className="size-6 text-emerald-600" />}
+            label="Archiwum"
           />
           <MoreLink
             to="/wiecej/import"
