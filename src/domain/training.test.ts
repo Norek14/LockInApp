@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Muscle, Workout, WorkoutSet, WorkoutTemplate } from './model';
-import { filterExercises, lastTopSet, nextTemplate } from './training';
+import { filterExercises, lastTopSet, nextTemplate, suggestSet } from './training';
 import { formatWeight, kilogramsText, parseKilograms } from './weight';
 
 const anExercise = (name: string, muscle: Muscle) => ({ name, muscle });
@@ -54,6 +54,77 @@ describe('lastTopSet', () => {
     const tired = aSet({ workoutId: 'w2', weight: 80_000, reps: 6, createdAt: 4 });
     expect(lastTopSet([record, warmUp, best, tired])).toEqual(best);
     expect(lastTopSet([])).toBeUndefined();
+  });
+});
+
+describe('suggestSet (US-10.7)', () => {
+  const target = { sets: 3, repMin: 8, repMax: 12 };
+  const lastTime = (...rows: [kg: number, reps: number][]) =>
+    rows.map(([kg, reps], i) =>
+      aSet({ workoutId: 'w', weight: kg * 1000, reps, createdAt: i + 1 }),
+    );
+  const suggest = (rows: [number, number][], step = 2500) =>
+    suggestSet(lastTime(...rows), target, step);
+
+  it.each<[string, [number, number][], object]>([
+    [
+      '50 × 12, 12, 12 → 52,5 × 8',
+      [
+        [50, 12],
+        [50, 12],
+        [50, 12],
+      ],
+      { weight: 52_500, reps: 8, increase: true },
+    ],
+    [
+      '50 × 12, 10, 9 → zostaje 50',
+      [
+        [50, 12],
+        [50, 10],
+        [50, 9],
+      ],
+      { weight: 50_000, reps: 12, increase: false },
+    ],
+    [
+      'za mało serii (2 z 3) → zostaje',
+      [
+        [50, 12],
+        [50, 12],
+      ],
+      { weight: 50_000, reps: 12, increase: false },
+    ],
+    [
+      'rozgrzewka się nie liczy, powtórzenia ponad zakres tak',
+      [
+        [30, 12],
+        [50, 14],
+        [50, 12],
+        [50, 12],
+      ],
+      { weight: 52_500, reps: 8, increase: true },
+    ],
+    ['poniżej zakresu → ten sam ciężar od dołu zakresu', [[50, 5]], { weight: 50_000, reps: 8 }],
+    [
+      'masa własnego ciała → bez dokładania',
+      [
+        [0, 12],
+        [0, 12],
+        [0, 12],
+      ],
+      { weight: 0, reps: 12, increase: false },
+    ],
+  ])('%s', (_, rows, expected) => {
+    expect(suggest(rows)).toMatchObject(expected);
+  });
+
+  it('dokłada skok ciężaru ćwiczenia; bez historii nie ma podpowiedzi', () => {
+    const full: [number, number][] = [
+      [100, 12],
+      [100, 12],
+      [100, 12],
+    ];
+    expect(suggest(full, 5000)?.weight).toBe(105_000);
+    expect(suggest([])).toBeUndefined();
   });
 });
 

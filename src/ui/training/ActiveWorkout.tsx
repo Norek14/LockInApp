@@ -18,6 +18,7 @@ import type { Exercise, Id, WorkoutEntry, WorkoutSet } from '../../domain/model'
 import type { DomainError } from '../../domain/shared/domain-error';
 import { plural } from '../../domain/shared/plural';
 import type { Result } from '../../domain/shared/result';
+import { lastTopSet, suggestSet } from '../../domain/training';
 import { formatWeight } from '../../domain/weight';
 import { BottomSheet } from '../components/BottomSheet';
 import { useKeepScreenOn } from '../recipes/useKeepScreenOn';
@@ -33,6 +34,17 @@ const DEFAULT_WEIGHT_STEP = 2500;
 const DEFAULT_REPS = 10;
 
 const setText = (s: SetValues) => `${formatWeight(s.weight)} × ${String(s.reps)}`;
+/** „30 kg × 12 · 50 kg × 12, 10, 9” — kolejne serie z tym samym ciężarem razem. */
+function setsByWeightText(sets: readonly SetValues[]): string {
+  const groups: { weight: number; reps: number[] }[] = [];
+  for (const { weight, reps } of sets) {
+    const current = groups.at(-1);
+    if (current?.weight === weight) current.reps.push(reps);
+    else groups.push({ weight, reps: [reps] });
+  }
+  return groups.map((g) => `${formatWeight(g.weight)} × ${g.reps.join(', ')}`).join(' · ');
+}
+
 const setsText = (n: number) => `${String(n)} ${plural(n, 'seria', 'serie', 'serii')}`;
 
 /** Trening w toku: jedno rozwinięte ćwiczenie, serie zapisywane od razu do bazy (US-10.5). */
@@ -121,7 +133,7 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
                 : byId.get(entry.replacesExerciseId)?.name
             }
             sets={setsOf(entry)}
-            previous={previous.get(entry.exerciseId)}
+            previous={previous.get(entry.exerciseId) ?? []}
             done={isDone(entry)}
             open={openId === entry.id}
             onToggle={() => {
@@ -282,7 +294,8 @@ function EntryCard({
   /** Nazwa ćwiczenia z planu, gdy to jest zamiennik. */
   readonly replaces: string | undefined;
   readonly sets: readonly WorkoutSet[];
-  readonly previous: WorkoutSet | undefined;
+  /** Serie z poprzedniego treningu z tym ćwiczeniem. */
+  readonly previous: readonly WorkoutSet[];
   readonly done: boolean;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -295,8 +308,11 @@ function EntryCard({
   const progress = entry.target
     ? `${String(sets.length)} z ${String(entry.target.sets)} serii · ${repRangeText(entry.target)} powt.`
     : setsText(sets.length);
+  const weightStep = exercise?.weightStep ?? DEFAULT_WEIGHT_STEP;
+  const suggestion = entry.target && suggestSet(previous, entry.target, weightStep);
   const initial = sets.at(-1) ??
-    previous ?? { weight: 0, reps: entry.target?.repMin ?? DEFAULT_REPS };
+    suggestion ??
+    lastTopSet(previous) ?? { weight: 0, reps: entry.target?.repMin ?? DEFAULT_REPS };
   return (
     <li aria-label={name} className="rounded-2xl bg-white shadow-sm dark:bg-neutral-900">
       <button
@@ -327,10 +343,19 @@ function EntryCard({
               {exercise.note}
             </p>
           )}
-          {previous && (
-            <p className="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">
-              Ostatnio: {setText(previous)}
-            </p>
+          {previous.length > 0 && (
+            <div className="text-sm tabular-nums">
+              <p className="text-neutral-600 dark:text-neutral-400">
+                Ostatnio: {setsByWeightText(previous)}
+              </p>
+              {entry.target && suggestion && (
+                <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  {suggestion.increase
+                    ? `Czas dołożyć: ${setText(suggestion)}`
+                    : `Zostań przy ${formatWeight(suggestion.weight)}, aż zrobisz ${String(entry.target.sets)} × ${String(entry.target.repMax)}`}
+                </p>
+              )}
+            </div>
           )}
           {sets.length > 0 && (
             <ol aria-label={`Serie: ${name}`} className="flex flex-wrap gap-2">
@@ -354,7 +379,7 @@ function EntryCard({
           <SetEditor
             key={sets.at(-1)?.id ?? entry.exerciseId}
             initial={initial}
-            weightStep={exercise?.weightStep ?? DEFAULT_WEIGHT_STEP}
+            weightStep={weightStep}
             submitLabel={`Zapisz serię ${String(sets.length + 1)}`}
             onSubmit={onAdd}
           />

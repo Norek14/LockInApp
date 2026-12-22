@@ -154,6 +154,33 @@ describe('Zapis treningu (US-10.5)', () => {
     expect(await card('Łydki').findByLabelText('Ciężar (kg)')).toBeInTheDocument();
   });
 
+  it('US-10.7: po pełnych seriach proponuje większy ciężar, inaczej każe zostać', async () => {
+    const { services, user } = await setup();
+    const lastTime = async (exerciseId: string, reps: number[]) => {
+      for (const [i, r] of reps.entries()) {
+        await services.workouts.saveSet(
+          aWorkoutSet({ workoutId: 'w', exerciseId, weight: 50_000, reps: r, createdAt: i + 1 }),
+        );
+      }
+    };
+    await lastTime('przysiad', [10, 10]);
+    await lastTime('lydki', [10, 9]);
+    await user.click(await screen.findByRole('button', { name: 'Zacznij trening' }));
+
+    expect(await screen.findByText('Ostatnio: 50 kg × 10, 10')).toBeInTheDocument();
+    expect(screen.getByText('Czas dołożyć: 52,5 kg × 6')).toBeInTheDocument();
+    expect(card('Przysiad').getByLabelText('Ciężar (kg)')).toHaveValue('52,5');
+    expect(card('Przysiad').getByLabelText('Powtórzenia')).toHaveValue('6');
+
+    await user.click(card('Przysiad').getByRole('button', { name: 'Zapisz serię 1' }));
+    await user.click(screen.getByRole('button', { name: 'Zakończ trening' }));
+    await user.click(await screen.findByRole('button', { name: 'Zakończ' }));
+    await screen.findByRole('heading', { name: 'Dół B' });
+    await user.click(screen.getByRole('button', { name: 'Zacznij trening' }));
+    expect(await screen.findByText('Zostań przy 50 kg, aż zrobisz 2 × 10')).toBeInTheDocument();
+    expect(card('Łydki').getByLabelText('Ciężar (kg)')).toHaveValue('50');
+  });
+
   it('bez planu: dodaje ćwiczenie w trakcie; porzucenie usuwa trening', async () => {
     const { services, user } = await setup();
     await user.click(await screen.findByRole('button', { name: 'Zacznij bez planu' }));
