@@ -27,6 +27,7 @@ import { UNIT_LABELS } from '../products/labels';
 import { formatNumber, RECIPE_CATEGORY_LABELS, servingsLabel, TASTE_LABELS } from './labels';
 import { editRecipePath, readBack } from './paths';
 import { ArchiveRecipeSection } from './ArchiveRecipeSection';
+import { DuplicateRecipeButton } from './DuplicateRecipeButton';
 import { useKeepScreenOn } from './useKeepScreenOn';
 import { useRecipeDetails, type RecipeDetailsData } from './useRecipeDetails';
 
@@ -72,7 +73,8 @@ export function RecipeDetailsScreen() {
       }
     >
       <RecipeDetails data={data} />
-      <div className="flex flex-col pt-4 pb-24">
+      <div className="flex flex-col gap-2 pt-4 pb-24">
+        <DuplicateRecipeButton recipeId={data.recipe.id} back={back} />
         <ArchiveRecipeSection recipe={data.recipe} back={back} />
       </div>
     </Screen>

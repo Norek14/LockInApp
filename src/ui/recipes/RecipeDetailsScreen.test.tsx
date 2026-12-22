@@ -123,6 +123,15 @@ describe('RecipeDetailsScreen', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('US-3.4: „Duplikuj” tworzy kopię i otwiera ją w edycji', async () => {
+    const { router, user } = await renderDetails();
+    await user.click(await screen.findByRole('button', { name: 'Duplikuj przepis' }));
+
+    expect(await screen.findByRole('heading', { name: 'Edycja przepisu' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nazwa')).toHaveValue('Butter chicken (kopia)');
+    expect(router.state.location.pathname).not.toContain('/butter/');
+  });
+
   it('bez Wake Lock nie pokazuje informacji o ekranie', async () => {
     await renderDetails();
     await screen.findByRole('heading', { name: 'Butter chicken' });

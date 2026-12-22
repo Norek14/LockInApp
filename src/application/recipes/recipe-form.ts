@@ -17,6 +17,7 @@ import { normalizeEquipment } from '../import/schemas';
 
 export const NO_INGREDIENTS = 'Dodaj co najmniej jeden składnik';
 export const DUPLICATE_INGREDIENT = 'Ten produkt jest już w przepisie';
+export const RECIPE_NAME_MAX_LENGTH = 120;
 export const MAX_PREP_MINUTES = 600;
 export const MAX_FRIDGE_DAYS = 30;
 export const MAX_QUANTITY = 10_000;
@@ -54,7 +55,7 @@ export const recipeFormSchema = z.object({
     .string()
     .trim()
     .min(1, 'Podaj nazwę')
-    .max(120, 'Maks. 120 znaków')
+    .max(RECIPE_NAME_MAX_LENGTH, `Maks. ${String(RECIPE_NAME_MAX_LENGTH)} znaków`)
     .refine((name) => slugify(name) !== '', 'Nazwa musi zawierać litery lub cyfry'),
   category: choice<RecipeCategory>(RECIPE_CATEGORIES, 'Wybierz posiłek'),
   taste: choice<RecipeTaste>(RECIPE_TASTES, 'Wybierz smak'),
