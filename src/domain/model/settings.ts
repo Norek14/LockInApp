@@ -7,6 +7,10 @@ export interface MacroTargets {
   readonly fat: number;
 }
 
+/** Tryb aplikacji (US-10.2). */
+export const APP_MODES = ['kitchen', 'gym'] as const;
+export type AppMode = (typeof APP_MODES)[number];
+
 /** Typowana mapa ustawień: klucz → typ wartości. */
 export interface Settings {
   readonly macroTargets: MacroTargets;
@@ -18,6 +22,8 @@ export interface Settings {
   /** Koniec ostatniej „Kontroli przed zakupami” (US-4.4). */
   readonly lastStockCheckAt: Timestamp;
   readonly importVersion: string;
+  /** Ostatnio używany tryb — w nim otwiera się aplikacja. */
+  readonly appMode: AppMode;
 }
 
 export type SettingKey = keyof Settings;

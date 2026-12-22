@@ -1,7 +1,9 @@
 import { NavLink } from 'react-router';
-import { tabs } from './tabs';
+import { useAppMode } from './app-mode';
+import { MODE_TABS } from './tabs';
 
 export function TabBar() {
+  const tabs = MODE_TABS[useAppMode()];
   return (
     <nav
       aria-label="Główna nawigacja"

@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ModeSwitch } from '../navigation/ModeSwitch';
 
 interface ScreenProps {
   readonly title: string;
@@ -28,6 +29,7 @@ export function Screen({ title, backTo, backState, action, children }: ScreenPro
           </Link>
         )}
         <h1 className="flex-1 py-3 text-2xl font-bold tracking-tight">{title}</h1>
+        {backTo === undefined && <ModeSwitch />}
         {action}
       </header>
       <div className="px-4 py-4">{children}</div>

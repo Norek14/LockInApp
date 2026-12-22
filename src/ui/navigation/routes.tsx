@@ -1,8 +1,9 @@
 import type { ComponentType } from 'react';
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { ScreenError } from '../errors/ScreenError';
 import { AppLayout } from './AppLayout';
-import { DEFAULT_PATH, tabs, type TabId } from './tabs';
+import { StartRedirect } from './StartRedirect';
+import { allTabs, type TabId } from './tabs';
 
 /** Ekrany zakładek + ekrany podrzędne (otwierane z zakładki, zakładka zostaje podświetlona). */
 export type ScreenMap = Readonly<
@@ -27,8 +28,8 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
       element: <AppLayout />,
       errorElement: <ScreenError />,
       children: [
-        { index: true, element: <Navigate to={DEFAULT_PATH} replace /> },
-        ...tabs.map(({ id, path }): RouteObject => {
+        { index: true, element: <StartRedirect /> },
+        ...allTabs.map(({ id, path }): RouteObject => {
           const Screen = screens[id];
           return { path, element: <Screen />, errorElement: <ScreenError /> };
         }),
@@ -61,7 +62,7 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.recipeDetails />,
           errorElement: <ScreenError />,
         },
-        { path: '*', element: <Navigate to={DEFAULT_PATH} replace /> },
+        { path: '*', element: <StartRedirect /> },
       ],
     },
   ];

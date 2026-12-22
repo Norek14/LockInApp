@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import { useLocation, useNavigate, useRouteError } from 'react-router';
-import { DEFAULT_PATH } from '../navigation/tabs';
+import { MODE_HOME, modeOfPath } from '../navigation/tabs';
 
 /** Ekran błędu renderowany w miejscu ekranu, który się wysypał — reszta aplikacji działa. */
 export function ScreenError() {
@@ -15,8 +15,9 @@ export function ScreenError() {
 
   const goBack = () => {
     // 'default' = pierwszy wpis historii; nie ma dokąd wrócić.
-    if (location.key === 'default') void navigate(DEFAULT_PATH, { replace: true });
-    else void navigate(-1);
+    if (location.key === 'default') {
+      void navigate(MODE_HOME[modeOfPath(location.pathname) ?? 'kitchen'], { replace: true });
+    } else void navigate(-1);
   };
 
   return (

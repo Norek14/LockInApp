@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  APP_MODES,
   BASE_UNITS,
   MOVEMENT_PATTERNS,
   MUSCLES,
@@ -118,6 +119,7 @@ const setting = z.discriminatedUnion('key', [
   z.object({ key: z.literal('backupReminderSnoozedUntil'), value: timestamp }),
   z.object({ key: z.literal('lastStockCheckAt'), value: timestamp }),
   z.object({ key: z.literal('importVersion'), value: z.string() }),
+  z.object({ key: z.literal('appMode'), value: z.enum(APP_MODES) }),
 ]);
 
 const exercise = z.object({
