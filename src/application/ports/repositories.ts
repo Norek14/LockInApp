@@ -69,6 +69,8 @@ export interface StockMovementRepository {
 export interface WeekPlanRepository {
   getById(id: Id): Promise<WeekPlan | undefined>;
   getByWeekStart(weekStart: IsoDate): Promise<WeekPlan | undefined>;
+  /** Plany tygodni późniejszych niż `weekStart`, rosnąco. */
+  listAfter(weekStart: IsoDate): Promise<WeekPlan[]>;
   save(plan: WeekPlan): Promise<void>;
   listItems(weekPlanId: Id): Promise<WeekPlanItem[]>;
   saveItem(item: WeekPlanItem): Promise<void>;

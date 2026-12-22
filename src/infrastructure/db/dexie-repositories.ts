@@ -87,6 +87,8 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
     weekPlans: {
       getById: (id) => db.weekPlans.get(id),
       getByWeekStart: (weekStart) => db.weekPlans.get({ weekStart }),
+      listAfter: (weekStart) =>
+        db.weekPlans.where('weekStart').above(weekStart).sortBy('weekStart'),
       save: async (plan) => {
         await db.weekPlans.put(plan);
       },

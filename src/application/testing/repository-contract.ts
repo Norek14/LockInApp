@@ -271,6 +271,17 @@ export function describeRepositoryContract(
         expect(items.map((i) => i.recipeId)).toEqual(['r2']);
       });
 
+      it('listAfter zwraca plany późniejszych tygodni rosnąco', async () => {
+        const plans = ['2027-02-15', '2027-02-01', '2027-02-08', '2027-01-25'].map((weekStart) =>
+          aWeekPlan({ weekStart }),
+        );
+        for (const plan of plans) await repos.weekPlans.save(plan);
+
+        const after = await repos.weekPlans.listAfter('2027-02-01');
+
+        expect(after.map((p) => p.weekStart)).toEqual(['2027-02-08', '2027-02-15']);
+      });
+
       it('jeden plan na tydzień i jeden przepis raz w planie', async () => {
         await repos.weekPlans.save(aWeekPlan({ weekStart: '2027-01-18' }));
         await rejectsWithConstraint(repos.weekPlans.save(aWeekPlan({ weekStart: '2027-01-18' })));

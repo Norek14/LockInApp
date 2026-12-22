@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArchiveRestore } from 'lucide-react';
 import { restoreProduct } from '../../application/products/archive-product';
+import { restoreRecipe } from '../../application/recipes/archive-recipe';
 import type { Id } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
 import type { Result } from '../../domain/shared/result';
@@ -19,9 +20,13 @@ interface ArchivedRow {
 const archivedOnly = <T extends { archivedAt?: number }>(rows: readonly T[]) =>
   rows.filter((r): r is T & { archivedAt: number } => r.archivedAt !== undefined);
 
-/** Zarchiwizowane produkty z przywracaniem (`/wiecej/archiwum`) — US-2.3. */
+/** Zarchiwizowane przepisy i produkty z przywracaniem (`/wiecej/archiwum`) — US-2.3, US-3.5. */
 export function ArchiveScreen() {
   const services = useServices();
+  const recipes = useLiveQuery(
+    async () => archivedOnly(await services.recipes.list({ includeArchived: true })),
+    [services],
+  );
   const products = useLiveQuery(
     async () => archivedOnly(await services.products.list({ includeArchived: true })),
     [services],
@@ -30,6 +35,12 @@ export function ArchiveScreen() {
   return (
     <Screen title="Archiwum" backTo={MORE_PATH}>
       <div className="flex flex-col gap-6 pb-24">
+        <ArchiveSection
+          title="Przepisy"
+          empty="Brak zarchiwizowanych przepisów"
+          rows={recipes}
+          restore={(id) => restoreRecipe(services, { recipeId: id })}
+        />
         <ArchiveSection
           title="Produkty"
           empty="Brak zarchiwizowanych produktów"

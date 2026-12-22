@@ -10,6 +10,7 @@ import type { AppServices } from '../../application/services';
 import { buildRoutes } from '../navigation/routes';
 import { defaultScreens } from '../screens';
 import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
 
 const BUTTER = aRecipe({
   id: 'butter',
@@ -55,7 +56,9 @@ async function renderDetails(path = '/przepisy/butter', overrides: Partial<AppSe
   const router = createMemoryRouter(buildRoutes(defaultScreens), { initialEntries: [path] });
   render(
     <ServicesContext value={services}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </ServicesContext>,
   );
   return { router, user: userEvent.setup() };

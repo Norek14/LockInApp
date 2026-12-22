@@ -26,6 +26,7 @@ import { Stepper } from '../components/Stepper';
 import { UNIT_LABELS } from '../products/labels';
 import { formatNumber, RECIPE_CATEGORY_LABELS, servingsLabel, TASTE_LABELS } from './labels';
 import { editRecipePath, readBack } from './paths';
+import { ArchiveRecipeSection } from './ArchiveRecipeSection';
 import { useKeepScreenOn } from './useKeepScreenOn';
 import { useRecipeDetails, type RecipeDetailsData } from './useRecipeDetails';
 
@@ -71,6 +72,9 @@ export function RecipeDetailsScreen() {
       }
     >
       <RecipeDetails data={data} />
+      <div className="flex flex-col pt-4 pb-24">
+        <ArchiveRecipeSection recipe={data.recipe} back={back} />
+      </div>
     </Screen>
   );
 }
@@ -125,7 +129,7 @@ function RecipeDetails({ data }: { readonly data: RecipeDetailsData }) {
 
       {recipe.archivedAt !== undefined && (
         <p className="rounded-xl bg-neutral-200 p-3 text-sm dark:bg-neutral-800">
-          Przepis jest zarchiwizowany — nie ma go na liście przepisów.
+          Przepis jest zarchiwizowany — nie ma go na liście przepisów ani w wyborze do planu.
         </p>
       )}
 

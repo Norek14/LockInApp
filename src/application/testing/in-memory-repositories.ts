@@ -160,6 +160,12 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       getById: (id) => Promise.resolve(t.weekPlans.get(id)),
       getByWeekStart: (weekStart) =>
         Promise.resolve(t.weekPlans.find((p) => p.weekStart === weekStart)),
+      listAfter: (weekStart) =>
+        Promise.resolve(
+          t.weekPlans
+            .filter((p) => p.weekStart > weekStart)
+            .sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+        ),
       save: (plan) => write(() => t.weekPlans.put(plan)),
       listItems: (weekPlanId) =>
         Promise.resolve(t.weekPlanItems.filter((i) => i.weekPlanId === weekPlanId)),
