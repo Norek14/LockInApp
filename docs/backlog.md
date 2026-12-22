@@ -27,7 +27,7 @@ MVP to offline'owa PWA na iPhone'a, która trzyma stan spiżarni, przepisy z mak
 | Planowanie | Porcje na tydzień (bez kalendarza dzień × posiłek) |
 | Zużycie | Zdejmowane przy gotowaniu (meal prep) lub „zjadłem” dla posiłków robionych na bieżąco; nigdy per składnik po posiłku |
 | Produkty „zawsze w domu” | Bez liczenia gramów, tylko przełącznik „kończy się” |
-| Poza MVP (v2) | Import eksportu Fitatu, dziennik siłowni i progresji, skaner kodów (Open Food Facts), kalendarz posiłków, wykresy |
+| Poza MVP (v2) | Import eksportu Fitatu, dziennik siłowni i progresji (rozpisany jako E10), skaner kodów (Open Food Facts), kalendarz posiłków, wykresy |
 
 ## Architektura i decyzje techniczne
 
@@ -108,7 +108,8 @@ Backlog MVP ma 9 epików i 38 historyjek na 101 SP, z czego Must to 80 SP. Rola 
 | E6 Plan tygodnia i cele | 4 | 9 | 7 |
 | E7 Lista zakupów | 4 | 11 | 8 |
 | E8 Kopie zapasowe | 3 | 6 | 5 |
-| E9 Wersja 2 (poza MVP) | 6 | — | — |
+| E9 Wersja 2 (poza MVP) | 4 | — | — |
+| E10 Siłownia (po MVP) | 10 | 31 | 24 |
 
 ### E0 Technical Enablers
 
@@ -884,16 +885,212 @@ Then widzę baner "Zrób kopię zapasową" z przyciskiem eksportu, który mogę 
 
 ### E9 Wersja 2 (poza MVP)
 
-Pozycje z priorytetem Won't (w tym wydaniu); rozpiszemy je po 2–3 tygodniach używania MVP.
+Pozycje z priorytetem Won't (w tym wydaniu); rozpiszemy je po 2–3 tygodniach używania MVP. Dziennik siłowni i progresja mają już własny epik E10.
 
 | Pozycja | Opis | MoSCoW (MVP) | Szacunek SP |
 | --- | --- | --- | --- |
 | Import eksportu Fitatu | Wczytanie pliku z eksportu Premium, mapowanie nazw na produkty, porównanie spożycia z celem (bez wpływu na stan) | Won't | 8 |
-| Dziennik siłowni | Ćwiczenia, serie, ciężar, powtórzenia, RPE, notatka o barku | Won't | 13 |
-| Progresja i rekordy | Podwójna progresja, PR, historia ćwiczenia | Won't | 5 |
 | Skaner kodów kreskowych | Open Food Facts przy dodawaniu produktu (wymaga sieci) | Won't | 8 |
 | Kalendarz posiłków | Przypisanie porcji do dni i bilans dzienny (model gotowy na pole daty) | Won't | 8 |
 | Wykresy | Wydatki na zakupy, makro tygodniowe, waga | Won't | 5 |
+
+### E10 Siłownia
+
+Cel: na siłowni od razu wiadomo, co i jakim ciężarem robić, także gdy maszyna z planu jest zajęta.
+
+**Decyzje produktowe (2026-12-22)**
+
+| Obszar | Decyzja |
+| --- | --- |
+| Aplikacja | Ta sama PWA, osobny moduł; przełącznik Kuchnia / Siłownia, każdy tryb ma własne zakładki |
+| Plan | Stałe szablony treningów; ćwiczenie można zamienić na alternatywę tylko na dany trening |
+| Pomiary | Wyłącznie ciężar × powtórzenia; bez masy ciała, obwodów i RPE |
+| Dane startowe | Brak historii; użytkownik podaje listę ćwiczeń z ciężarami, które pamięta |
+| Bark po kontuzji | Notatka przy ćwiczeniu, widoczna podczas treningu; aplikacja nie ocenia bezpieczeństwa ćwiczeń |
+| Poza zakresem | Apple Watch, HealthKit, sygnał końca przerwy przy zablokowanym ekranie (PWA tego nie zapewnia) |
+
+**Model danych (wersja 2 schematu)**
+
+| Tabela | Kluczowe pola | Uwagi |
+| --- | --- | --- |
+| `exercises` | id, slug, name, muscle, pattern, weightStep, note?, archivedAt? | `pattern` (np. przyciąganie pionowe) łączy ćwiczenia, które mogą się zastępować |
+| `workoutTemplates` | id, name, position, archivedAt? | Np. „Góra A”, „Dół A” |
+| `templateExercises` | id, templateId, exerciseId, position, sets, repMin, repMax | Cel, np. 3 × 8–12 |
+| `workouts` | id, templateId?, startedAt, finishedAt? | Najwyżej jeden niezakończony |
+| `workoutSets` | id, workoutId, exerciseId, templateExerciseId?, position, weight, reps, createdAt | `exerciseId` = ćwiczenie faktycznie wykonane, także po zamianie |
+
+- Ciężar to **liczba całkowita w gramach** (22,5 kg = 22 500), nigdy float; w UI kilogramy z przecinkiem.
+- Przy hantlach zapisujemy ciężar jednego hantla; 0 = masa własnego ciała.
+- Podpowiedzi, rekordy i bilans partii są liczone w locie, nie zapisywane.
+- Ciężary startowe to zwykły zakończony trening bez szablonu, więc nie wymagają osobnej logiki.
+
+#### US-10.1 Dane treningowe i kopia zapasowa
+
+**Jako** użytkownik, **chcę**, aby treningi były w tej samej bazie i kopii co kuchnia, **aby** nie pilnować dwóch kopii.
+
+**Priorytet:** Must · **SP:** 3
+
+```gherkin
+Given aplikacja z danymi kuchni w wersji 1 schematu
+When uruchamiam wersję z modułem siłowni
+Then dane kuchni są bez zmian, a tabele treningowe istnieją
+
+Given kopia zapasowa sprzed modułu siłowni
+When ją przywracam
+Then dane kuchni wracają, a tabele treningowe są puste
+```
+
+- [ ] Wersja 2 w `schemaVersions` + test migracji
+- [ ] Porty, repozytoria (Dexie i in-memory), testy kontraktowe
+- [ ] `BackupTables` i walidacja kopii rozszerzone o nowe tabele
+
+#### US-10.2 Przełącznik Kuchnia / Siłownia
+
+**Jako** użytkownik, **chcę** przełączać tryb jednym dotknięciem, **aby** na siłowni nie widzieć zakładek kuchni.
+
+**Priorytet:** Must · **SP:** 3
+
+```gherkin
+Given tryb Kuchnia
+When wybieram "Siłownia"
+Then dolny pasek pokazuje zakładki Trening, Plan, Ćwiczenia i Więcej
+And po ponownym uruchomieniu aplikacja otwiera się w ostatnim trybie
+```
+
+- [ ] Zakładki per tryb, zapamiętany tryb w `settings`
+
+#### US-10.3 Katalog ćwiczeń
+
+**Jako** użytkownik, **chcę** mieć listę swoich ćwiczeń i maszyn, **aby** układać z nich plan i alternatywy.
+
+**Priorytet:** Must · **SP:** 3
+
+```gherkin
+Given pusty katalog
+When dodaję "Lat pulldown" z partią "plecy", wzorcem "przyciąganie pionowe" i ciężarem 50 kg × 10
+Then ćwiczenie jest na liście, a 50 kg × 10 jest jego ostatnim wynikiem
+```
+
+- [ ] Formularz: nazwa, partia, wzorzec ruchu, skok ciężaru, notatka (np. o barku), opcjonalny wynik startowy
+- [ ] Wyszukiwanie i filtr partii, archiwizacja zamiast usuwania
+
+#### US-10.4 Plan treningowy
+
+**Jako** użytkownik, **chcę** mieć stały plan dla góry i dołu, **aby** nie układać treningu na miejscu.
+
+**Priorytet:** Must · **SP:** 5
+
+```gherkin
+Given ćwiczenia w katalogu
+When tworzę szablon "Dół A" z przysiadem 3 × 6–10 i uginaniem nóg 3 × 10–15
+Then szablon ma dwa ćwiczenia w tej kolejności i można od niego zacząć trening
+
+Given ukończony trening z szablonu
+When zmieniam ten szablon
+Then zapisany trening się nie zmienia
+```
+
+- [ ] Dodawanie, kolejność, liczba serii i zakres powtórzeń; archiwizacja szablonu
+
+#### US-10.5 Zapis treningu
+
+**Jako** użytkownik, **chcę** zapisywać serie kilkoma dotknięciami, **aby** telefon nie wybijał mnie z treningu.
+
+**Priorytet:** Must · **SP:** 5
+
+```gherkin
+Given rozpoczęty trening "Dół A"
+When przy przysiadzie zapisuję 80 kg × 8
+Then seria jest od razu w bazie, a następna ma podpowiedziane 80 kg × 8
+
+Given trening w toku
+When zamykam aplikację i otwieram ją ponownie
+Then wracam do tego samego treningu z zapisanymi seriami
+```
+
+- [ ] Duże przyciski ± (skok ciężaru z ćwiczenia), poprawianie i usuwanie serii w toku
+- [ ] Ekran nie wygasa podczas treningu; następny szablon w kolejności podpowiadany na starcie
+- [ ] Ćwiczenie spoza planu można dodać do trwającego treningu
+
+#### US-10.6 Zamiana zajętej maszyny
+
+**Jako** użytkownik, **chcę** szybko znaleźć alternatywę, **aby** tłok nie rozbijał planu.
+
+**Priorytet:** Must · **SP:** 2
+
+```gherkin
+Given trening z "Lat pulldown" i zajęta maszyna
+When wybieram "Zajęte" i alternatywę "Podciąganie z gumą"
+Then serie zapisują się pod "Podciąganie z gumą" z jego własnym ostatnim wynikiem
+And szablon nadal zawiera "Lat pulldown"
+
+Given trening z zajętą maszyną
+When wybieram "Zrób później"
+Then ćwiczenie trafia na koniec bieżącego treningu
+```
+
+- [ ] Alternatywy: ten sam wzorzec ruchu, ostatnio używane na górze; dostęp do całego katalogu
+
+#### US-10.7 Podpowiedź ciężaru
+
+**Jako** użytkownik, **chcę** widzieć ostatni wynik i cel na dziś, **aby** wiedzieć, kiedy dołożyć.
+
+**Priorytet:** Must · **SP:** 3
+
+```gherkin
+Given cel 3 × 8–12 i ostatnio 50 kg × 12, 12, 12
+When otwieram ćwiczenie
+Then widzę ostatni wynik i propozycję 52,5 kg × 8
+
+Given cel 3 × 8–12 i ostatnio 50 kg × 12, 10, 9
+When otwieram ćwiczenie
+Then propozycja zostaje przy 50 kg
+```
+
+- [ ] Podwójna progresja jako czysta funkcja w `domain`; propozycję zawsze można zmienić
+- [ ] Notatka ćwiczenia (np. o barku) widoczna obok propozycji
+
+#### US-10.8 Historia i rekordy
+
+**Jako** użytkownik, **chcę** zobaczyć dawne treningi i rekordy, **aby** wiedzieć, czy idę do przodu.
+
+**Priorytet:** Should · **SP:** 3
+
+```gherkin
+Given kilka treningów z wyciskaniem
+When otwieram to ćwiczenie
+Then widzę serie od najnowszego treningu, największy ciężar i najlepszą liczbę powtórzeń przy danym ciężarze
+```
+
+- [ ] Lista treningów i historia ćwiczenia; poprawka pomyłki w zakończonym treningu
+
+#### US-10.9 Bilans partii w tygodniu
+
+**Jako** użytkownik, **chcę** widzieć liczbę serii na partię, **aby** nie zaniedbywać dołu.
+
+**Priorytet:** Should · **SP:** 2
+
+```gherkin
+Given plan na tydzień i wykonane treningi
+When otwieram bilans
+Then dla każdej partii widzę serie wykonane i zaplanowane, a partie bez serii są wyróżnione
+```
+
+- [ ] Bilans także dla samego planu, zanim zacznę go używać
+
+#### US-10.10 Wykres postępu
+
+**Jako** użytkownik, **chcę** zobaczyć ciężary w czasie, **aby** szybko wychwycić zastój.
+
+**Priorytet:** Could · **SP:** 2
+
+```gherkin
+Given co najmniej dwa treningi z ćwiczeniem
+When otwieram jego historię
+Then widzę wykres najcięższej serii z każdego treningu
+```
+
+**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.10, 7 SP.
 
 ## Rejestr ryzyk
 
