@@ -36,5 +36,9 @@ export const PATTERN_LABELS: Readonly<Record<MovementPattern, string>> = {
 };
 
 /** „3 × 8–12”, a przy stałej liczbie powtórzeń „5 × 5”. */
-export const targetText = ({ sets, repMin, repMax }: ExerciseTarget): string =>
-  `${String(sets)} × ${repMin === repMax ? String(repMin) : `${String(repMin)}–${String(repMax)}`}`;
+export const targetText = (target: ExerciseTarget): string =>
+  `${String(target.sets)} × ${repRangeText(target)}`;
+
+/** „8–12” albo „5”. */
+export const repRangeText = ({ repMin, repMax }: ExerciseTarget): string =>
+  repMin === repMax ? String(repMin) : `${String(repMin)}–${String(repMax)}`;

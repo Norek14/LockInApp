@@ -1,4 +1,4 @@
-import type { Exercise, Muscle, WorkoutSet } from './model';
+import type { Exercise, Muscle, Workout, WorkoutSet, WorkoutTemplate } from './model';
 import { matchesQuery } from './search';
 
 export interface ExerciseFilter {
@@ -33,4 +33,19 @@ export function lastTopSet(sets: readonly WorkoutSet[]): WorkoutSet | undefined 
           : top,
       undefined,
     );
+}
+
+/**
+ * Następny trening w kolejności planu: po ostatnio zakończonym z planu, a po ostatnim — znów
+ * pierwszy. `workouts` od najnowszego.
+ */
+export function nextTemplate(
+  templates: readonly WorkoutTemplate[],
+  workouts: readonly Workout[],
+): WorkoutTemplate | undefined {
+  const last = workouts.find(
+    (w) => w.finishedAt !== undefined && templates.some((t) => t.id === w.templateId),
+  );
+  const index = templates.findIndex((t) => t.id === last?.templateId);
+  return templates[(index + 1) % templates.length];
 }

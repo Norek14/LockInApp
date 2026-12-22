@@ -1,12 +1,22 @@
 import { Screen } from '../components/Screen';
+import { ActiveWorkout } from '../training/ActiveWorkout';
+import { StartWorkout } from '../training/StartWorkout';
+import { useWorkout } from '../training/useWorkout';
 
-/** Zapis treningu — US-10.5. */
+/** Trening: wybór i start albo zapis trwającego (US-10.5). */
 export function WorkoutScreen() {
+  const data = useWorkout();
   return (
-    <Screen title="Trening">
-      <p className="py-8 text-center text-neutral-600 dark:text-neutral-400">
-        Tu będziesz zapisywać serie. Na razie dodaj swoje ćwiczenia w zakładce obok.
-      </p>
+    <Screen title={data?.active?.workout.name ?? 'Trening'}>
+      {data === undefined ? (
+        <p role="status" className="py-8 text-center text-neutral-500">
+          Wczytuję trening…
+        </p>
+      ) : data.active ? (
+        <ActiveWorkout key={data.active.workout.id} data={data.active} />
+      ) : (
+        <StartWorkout templates={data.templates} next={data.next} />
+      )}
     </Screen>
   );
 }

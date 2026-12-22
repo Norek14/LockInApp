@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Muscle, WorkoutSet } from './model';
-import { filterExercises, lastTopSet } from './training';
+import type { Muscle, Workout, WorkoutSet, WorkoutTemplate } from './model';
+import { filterExercises, lastTopSet, nextTemplate } from './training';
 import { formatWeight, kilogramsText, parseKilograms } from './weight';
 
 const anExercise = (name: string, muscle: Muscle) => ({ name, muscle });
@@ -54,5 +54,30 @@ describe('lastTopSet', () => {
     const tired = aSet({ workoutId: 'w2', weight: 80_000, reps: 6, createdAt: 4 });
     expect(lastTopSet([record, warmUp, best, tired])).toEqual(best);
     expect(lastTopSet([])).toBeUndefined();
+  });
+});
+
+describe('nextTemplate', () => {
+  const template = (id: string, position: number): WorkoutTemplate => ({
+    id,
+    name: id,
+    position,
+    exercises: [],
+  });
+  const done = (templateId?: string): Workout => ({
+    id: `w-${templateId ?? 'free'}`,
+    name: 'x',
+    startedAt: 1,
+    finishedAt: 2,
+    entries: [],
+    ...(templateId !== undefined && { templateId }),
+  });
+  const plan = [template('a', 0), template('b', 1)];
+
+  it('po ostatnim z planu wraca do pierwszego; pomija treningi bez planu i usunięte z planu', () => {
+    expect(nextTemplate(plan, [])?.id).toBe('a');
+    expect(nextTemplate(plan, [done(), done('stary'), done('a')])?.id).toBe('b');
+    expect(nextTemplate(plan, [done('b'), done('a')])?.id).toBe('a');
+    expect(nextTemplate([], [done('a')])).toBeUndefined();
   });
 });

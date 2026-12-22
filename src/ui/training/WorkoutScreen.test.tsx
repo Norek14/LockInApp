@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import '../../test/dom';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import type { AppServices } from '../../application/services';
+import { anExercise } from '../../application/testing/fixtures';
+import { saveTemplate } from '../../application/training/workout-template';
+import { createDexieTestServices } from '../../test/dexie-services';
+import { buildRoutes } from '../navigation/routes';
+import { defaultScreens } from '../screens';
+import { ServicesContext } from '../services/services-context';
+import { ToastProvider } from '../toast/ToastProvider';
+
+function renderScreen(services: AppServices) {
+  const router = createMemoryRouter(buildRoutes(defaultScreens), {
+    initialEntries: ['/silownia/trening'],
+  });
+  render(
+    <ServicesContext value={services}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </ServicesContext>,
+  );
+}
+
+async function setup(overrides: Partial<AppServices> = {}) {
+  let now = 1000;
+  const services = createDexieTestServices({ clock: { now: () => ++now }, ...overrides });
+  await services.exercises.save(
+    anExercise({ id: 'przysiad', name: 'Przysiad', note: 'Bark: wąski chwyt' }),
+  );
+  await services.exercises.save(anExercise({ id: 'lydki', name: 'Łydki', weightStep: 5000 }));
+  for (const [name, exerciseId] of [
+    ['Dół A', 'przysiad'],
+    ['Dół B', 'lydki'],
+  ] as const) {
+    await saveTemplate(services, {
+      name,
+      exercises: [{ exerciseId, target: { sets: 2, repMin: 6, repMax: 10 } }],
+    });
+  }
+  renderScreen(services);
+  return { services, user: userEvent.setup() };
+}
+
+const card = (name: string) => within(screen.getByRole('listitem', { name }));
+
+describe('Zapis treningu (US-10.5)', () => {
+  it('zapisuje serie z podpowiedzią poprzedniej, kończy i proponuje następny z planu', async () => {
+    const release = vi.fn();
+    const { services, user } = await setup({
+      wakeLock: { isSupported: () => true, keepAwake: () => release },
+    });
+    expect(await screen.findByRole('heading', { name: 'Dół A' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zacznij trening' }));
+
+    expect(await screen.findByText('Bark: wąski chwyt')).toBeInTheDocument();
+    const weight = card('Przysiad').getByLabelText('Ciężar (kg)');
+    await user.clear(weight);
+    await user.type(weight, '80');
+    await user.click(card('Przysiad').getByRole('button', { name: 'Więcej – Powtórzenia' }));
+    await user.click(card('Przysiad').getByRole('button', { name: 'Więcej – Powtórzenia' }));
+    await user.click(card('Przysiad').getByRole('button', { name: 'Zapisz serię 1' }));
+
+    await card('Przysiad').findByRole('button', { name: 'Popraw serię 1: 80 kg × 8' });
+    expect(card('Przysiad').getByLabelText('Ciężar (kg)')).toHaveValue('80');
+    expect(card('Przysiad').getByLabelText('Powtórzenia')).toHaveValue('8');
+    await user.click(card('Przysiad').getByRole('button', { name: 'Więcej – Ciężar (kg)' }));
+    await user.click(card('Przysiad').getByRole('button', { name: 'Zapisz serię 2' }));
+    await card('Przysiad').findByRole('button', { name: 'Popraw serię 2: 82,5 kg × 8' });
+    expect(card('Przysiad').getByLabelText('Zrobione')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Zakończ trening' }));
+    expect(await screen.findByText('Zapisano trening: 2 serie')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dół B' })).toBeInTheDocument();
+    expect(release).toHaveBeenCalled();
+    expect((await services.workouts.list())[0]?.finishedAt).toBeDefined();
+  });
+
+  it('po ponownym otwarciu aplikacji wraca do treningu z zapisanymi seriami', async () => {
+    const { services, user } = await setup();
+    await user.click(await screen.findByRole('button', { name: 'Zacznij trening' }));
+    await user.click(await screen.findByRole('button', { name: 'Zapisz serię 1' }));
+    await screen.findByRole('button', { name: 'Popraw serię 1: 0 kg × 6' });
+    cleanup();
+
+    renderScreen(services);
+
+    expect(await screen.findByRole('heading', { name: 'Dół A' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Popraw serię 1: 0 kg × 6' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zapisz serię 2' })).toBeInTheDocument();
+  });
+
+  it('poprawia i usuwa serię; niepełny trening kończy po potwierdzeniu', async () => {
+    const { services, user } = await setup();
+    await user.click(await screen.findByRole('button', { name: 'Zacznij trening' }));
+    await user.click(await screen.findByRole('button', { name: 'Zapisz serię 1' }));
+    await user.click(await screen.findByRole('button', { name: /^Popraw serię 1/ }));
+    let sheet = within(screen.getByRole('dialog', { name: 'Popraw serię' }));
+    await user.click(sheet.getByRole('button', { name: 'Więcej – Powtórzenia' }));
+    await user.click(sheet.getByRole('button', { name: 'Zapisz zmianę' }));
+    await screen.findByRole('button', { name: 'Popraw serię 1: 0 kg × 7' });
+
+    await user.click(screen.getByRole('button', { name: 'Zapisz serię 2' }));
+    await user.click(await screen.findByRole('button', { name: /^Popraw serię 2/ }));
+    sheet = within(screen.getByRole('dialog', { name: 'Popraw serię' }));
+    await user.click(sheet.getByRole('button', { name: 'Usuń serię' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /^Popraw serię 2/ })).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Zakończ trening' }));
+    const confirm = screen.getByRole('dialog', { name: 'Zakończyć trening?' });
+    expect(confirm).toHaveAccessibleDescription(
+      'Do planu brakuje: 1 seria. Zapisane serie zostają.',
+    );
+    await user.click(within(confirm).getByRole('button', { name: 'Zakończ' }));
+    expect(await screen.findByText('Zapisano trening: 1 seria')).toBeInTheDocument();
+    expect(await services.workouts.getActive()).toBeUndefined();
+  });
+
+  it('bez planu: dodaje ćwiczenie w trakcie; porzucenie usuwa trening', async () => {
+    const { services, user } = await setup();
+    await user.click(await screen.findByRole('button', { name: 'Zacznij bez planu' }));
+    await user.click(await screen.findByRole('button', { name: 'Dodaj ćwiczenie' }));
+    await user.click(screen.getByRole('button', { name: /^Łydki/ }));
+    await user.click(await screen.findByRole('button', { name: 'Więcej – Ciężar (kg)' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz serię 1' }));
+    await screen.findByRole('button', { name: 'Popraw serię 1: 5 kg × 10' });
+
+    await user.click(screen.getByRole('button', { name: 'Porzuć trening' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Porzucić trening?' })).getByRole('button', {
+        name: 'Porzuć',
+      }),
+    );
+    expect(await screen.findByRole('button', { name: 'Zacznij trening' })).toBeInTheDocument();
+    expect(await services.workouts.list()).toEqual([]);
+  });
+});

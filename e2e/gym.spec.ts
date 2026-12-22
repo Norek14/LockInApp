@@ -25,3 +25,36 @@ test('siłownia: przełączenie trybu i ćwiczenie z wynikiem startowym (US-10.2
   await page.getByRole('link', { name: 'Ćwiczenia' }).click();
   await expect(page.getByRole('list', { name: 'Plecy' })).toContainText('Lat pulldown');
 });
+
+test('siłownia: plan, zapis serii, przeładowanie w trakcie i zakończenie (US-10.4, US-10.5)', async ({
+  page,
+}) => {
+  await page.goto('./#/silownia/plan/nowy');
+  await page.getByLabel('Nazwa').fill('Dół A');
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+  await page.getByRole('button', { name: 'Dodaj nowe ćwiczenie' }).click();
+  const form = page.getByRole('form', { name: 'Ćwiczenie' });
+  await form.getByLabel('Nazwa').fill('Przysiad');
+  await form.getByLabel('Partia').selectOption({ label: 'Czworogłowe' });
+  await form.getByLabel('Ruch').selectOption({ label: 'Przysiad i suwnica' });
+  await form.getByLabel('Ciężar (kg)').fill('80');
+  await form.getByLabel('Powtórzenia').fill('8');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Zapisz trening' }).click();
+  await expect(page.getByRole('list', { name: 'Treningi w planie' })).toContainText('3 × 8–12');
+
+  await page.getByRole('link', { name: 'Trening', exact: true }).click();
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
+  await expect(page.getByText('Ostatnio: 80 kg × 8')).toBeVisible();
+  await page.getByRole('button', { name: 'Więcej – Ciężar (kg)' }).click();
+  await page.getByRole('button', { name: 'Zapisz serię 1' }).click();
+  const first = page.getByRole('button', { name: 'Popraw serię 1: 82,5 kg × 8' });
+  await expect(first).toBeVisible();
+
+  await page.reload();
+  await expect(first).toBeVisible();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
+  await expect(page.getByText('Zapisano trening: 1 seria')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible();
+});

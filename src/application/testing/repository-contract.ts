@@ -392,6 +392,10 @@ export function describeRepositoryContract(
         expect(await repos.workouts.getActive()).toEqual(active);
         expect(await repos.workouts.list()).toEqual([active, recent, old]);
         expect(await repos.workouts.getById(old.id)).toEqual(old);
+
+        await repos.workouts.delete(active.id);
+        expect(await repos.workouts.getActive()).toBeUndefined();
+        expect(await repos.workouts.list()).toEqual([recent, old]);
       });
 
       it('serie: po treningu i po ćwiczeniu w kolejności zapisu, edycja i usunięcie', async () => {

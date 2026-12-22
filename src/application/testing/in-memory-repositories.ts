@@ -228,6 +228,7 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
         Promise.resolve(t.workouts.filter((w) => w.finishedAt === undefined).sort(byNewest)[0]),
       list: () => Promise.resolve(t.workouts.filter().sort(byNewest)),
       save: (workout) => write(() => t.workouts.put(workout)),
+      delete: (id) => write(() => t.workouts.delete(id)),
       listSets: (workoutId) =>
         Promise.resolve(t.workoutSets.filter((s) => s.workoutId === workoutId).sort(byCreatedAt)),
       listSetsByExercise: (exerciseId) =>

@@ -152,6 +152,7 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       save: async (workout) => {
         await db.workouts.put(workout);
       },
+      delete: (id) => db.workouts.delete(id),
       listSets: (workoutId) => db.workoutSets.where({ workoutId }).sortBy('createdAt'),
       listSetsByExercise: (exerciseId) => db.workoutSets.where({ exerciseId }).sortBy('createdAt'),
       saveSet: async (set) => {
