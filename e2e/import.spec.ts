@@ -110,7 +110,6 @@ test('import fixture’ów z arkusza: podgląd, zapis i ponowny import bez zmian
   await expect(cook.getByRole('listitem').first()).toContainText('stan spadnie do 0');
   await cook.getByRole('button', { name: 'Mniej ugotowanych porcji' }).click();
   await cook.getByRole('button', { name: 'Ugotowałem 3 porcje' }).click();
-  await expect(page.getByText('Butter chicken proteinowy: ugotowano 3 porcje')).toBeVisible();
   await expect(item).toContainText('3 z 4 ugotowanych');
 
   // US-7.1: lista zakupów z 1 pozostałej porcji + oliwa z „kończy się”.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../../test/dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -99,17 +99,13 @@ describe('„Ugotowałem” w planie (US-5.1)', () => {
     expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 0 });
   });
 
-  it('US-5.3: „Cofnij” w powiadomieniu przywraca stan i liczbę ugotowanych porcji', async () => {
-    const { services, user } = await renderPlan();
+  it('po przeglądzie MVP: pasek „ugotowano” znika po ok. 1 s i nie ma „Cofnij”', async () => {
+    const { user } = await renderPlan();
     await user.click(await screen.findByRole('button', { name: 'Ugotowałem: Butter chicken' }));
     await user.click(within(sheet()).getByRole('button', { name: 'Ugotowałem 4 porcje' }));
-    expect(await screen.findByText('Butter chicken: ugotowano 4 porcje')).toBeInTheDocument();
-    expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 200 });
 
-    await user.click(screen.getByRole('button', { name: 'Cofnij' }));
-
-    expect(await screen.findByText('Cofnięto gotowanie: Butter chicken')).toBeInTheDocument();
-    expect(await within(row()).findByText(/0 z 4 ugotowanych/)).toBeInTheDocument();
-    expect(await services.pantryStock.get('kurczak')).toMatchObject({ quantity: 1000 });
+    const message = await screen.findByText('Butter chicken: ugotowano 4 porcje');
+    expect(screen.queryByRole('button', { name: 'Cofnij' })).not.toBeInTheDocument();
+    await waitForElementToBeRemoved(message, { timeout: 2500 });
   });
 });

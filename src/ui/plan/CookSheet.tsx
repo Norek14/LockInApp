@@ -1,11 +1,10 @@
 import { cookPlanItem } from '../../application/cooking/cook-plan-item';
-import { undoCook } from '../../application/cooking/undo-cook';
 import type { Id } from '../../domain/model';
 import { portionsAccusative, portionsText } from '../../domain/shared/plural';
 import { ConsumeSheet } from '../cooking/ConsumeSheet';
 import { useServices } from '../services/services-context';
+import { BRIEF_TOAST_MS } from '../toast/ToastProvider';
 import { useToast } from '../toast/toast-context';
-import { useUndoToast } from '../toast/useUndoToast';
 import type { PlanEntry } from './useWeekPlan';
 
 interface CookSheetProps {
@@ -21,7 +20,6 @@ export function CookSheet({ weekPlanId, entry, onClose }: CookSheetProps) {
   const remaining = item.portions - item.portionsDone;
   const services = useServices();
   const toast = useToast();
-  const showUndo = useUndoToast();
 
   const cook = async (portions: number) => {
     const result = await cookPlanItem(services, {
@@ -33,12 +31,10 @@ export function CookSheet({ weekPlanId, entry, onClose }: CookSheetProps) {
       toast.showError(result.error);
       return false;
     }
-    const batchId = result.value.movements[0]?.batchId;
-    showUndo(
-      `${name}: ugotowano ${portionsAccusative(portions)}`,
-      () => undoCook(services, { weekPlanId, recipeId: item.recipeId, portions, batchId }),
-      `Cofnięto gotowanie: ${name}`,
-    );
+    // Po przeglądzie MVP: pasek znika po 1 s i nie ma „Cofnij” — zasłaniał plan.
+    toast.show(`${name}: ugotowano ${portionsAccusative(portions)}`, 'success', {
+      durationMs: BRIEF_TOAST_MS,
+    });
     return true;
   };
 

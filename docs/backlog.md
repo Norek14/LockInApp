@@ -647,6 +647,10 @@ And stan i portionsDone wracają do wartości sprzed operacji
 - [ ] Toast z akcją "Cofnij"
 - [ ] Use case `RevertBatch` (idempotentny), testy
 
+> **Zmiana po przeglądzie MVP (2026-12):** po „Ugotowałem” w planie zielony pasek zasłaniał ekran —
+> teraz znika po 1 s i nie ma „Cofnij” (pomyłkę poprawia się korektą stanu). „Cofnij” zostaje dla
+> „Zjadłem”, korekty stanu i archiwizacji. Use case `undoCook` zostaje w `application/cooking`.
+
 #### US-5.4 Ostrzeżenie o brakach przed gotowaniem
 
 **Jako** użytkownik, **chcę** wiedzieć przed gotowaniem, czego brakuje, **aby** nie odkryć tego w połowie przepisu.

@@ -6,6 +6,8 @@ import { ToastContext, type Toast, type ToastApi } from './toast-context';
 export const TOAST_DURATION_MS = 4000;
 /** Czas na „Cofnij” po zaksięgowaniu operacji (US-5.3). */
 export const UNDO_DURATION_MS = 10_000;
+/** Krótkie potwierdzenie, które nie może zasłaniać ekranu (np. po „Ugotowałem” w planie). */
+export const BRIEF_TOAST_MS = 1000;
 const MAX_TOASTS = 3;
 export const UNEXPECTED_ERROR_MESSAGE = 'Nieoczekiwany błąd. Spróbuj ponownie.';
 
