@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('nowy przepis z produktem dodanym w pickerze, potem edycja (US-3.3)', async ({ page }) => {
+  // Najdłuższy scenariusz: ok. 25 s, więc na obciążonej maszynie nie mieści się w 30 s.
+  test.slow();
   await page.goto('./#/przepisy');
   await page.getByRole('link', { name: 'Dodaj przepis' }).click();
   const form = page.getByRole('form', { name: 'Przepis' });
