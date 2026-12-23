@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../../test/dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -116,11 +116,16 @@ describe('RecipeDetailsScreen', () => {
       wakeLock: { isSupported: () => true, keepAwake },
     });
     expect(await screen.findByText(/Ekran nie wygaśnie/)).toBeInTheDocument();
-    expect(keepAwake).toHaveBeenCalledTimes(1);
+    // Efekt może się wykonać chwilę po pojawieniu się tekstu.
+    await waitFor(() => {
+      expect(keepAwake).toHaveBeenCalledTimes(1);
+    });
 
     await router.navigate('/przepisy');
     await screen.findByRole('list', { name: 'Przepisy' });
-    expect(release).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(release).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('US-3.4: „Duplikuj” tworzy kopię i otwiera ją w edycji', async () => {
