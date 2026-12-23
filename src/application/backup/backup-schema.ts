@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ACTIVITY_KINDS,
   APP_MODES,
   BASE_UNITS,
   MOVEMENT_PATTERNS,
@@ -174,6 +175,14 @@ const workoutSet = z.object({
   createdAt: timestamp,
 });
 
+const activity = z.object({
+  id,
+  kind: z.enum(ACTIVITY_KINDS),
+  date: z.string().refine(isIsoDate),
+  minutes: z.int().positive(),
+  note: z.string().exactOptional(),
+});
+
 /** Tabele w kształcie bieżącej wersji schematu; brak tabeli w pliku = pusta tabela. */
 export const backupTablesSchema = z
   .object({
@@ -190,6 +199,7 @@ export const backupTablesSchema = z
     workoutTemplates: z.array(workoutTemplate).default([]),
     workouts: z.array(workout).default([]),
     workoutSets: z.array(workoutSet).default([]),
+    activities: z.array(activity).default([]),
   })
   .superRefine((tables, ctx) => {
     const productIds = new Set(tables.products.map((p) => p.id));

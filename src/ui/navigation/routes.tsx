@@ -8,6 +8,7 @@ import { allTabs, type TabId } from './tabs';
 /** Ekrany zakładek + ekrany podrzędne (otwierane z zakładki, zakładka zostaje podświetlona). */
 export type ScreenMap = Readonly<
   Record<TabId, ComponentType> & {
+    activityForm: ComponentType;
     archive: ComponentType;
     backup: ComponentType;
     exerciseDetails: ComponentType;
@@ -85,6 +86,13 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.muscleBalance />,
           errorElement: <ScreenError />,
         },
+        ...['/silownia/trening/aktywnosc/nowa', '/silownia/trening/aktywnosc/:id'].map(
+          (path): RouteObject => ({
+            path,
+            element: <screens.activityForm />,
+            errorElement: <ScreenError />,
+          }),
+        ),
         ...['/silownia/plan/nowy', '/silownia/plan/:id'].map((path): RouteObject => ({
           path,
           element: <screens.templateForm />,

@@ -1,4 +1,5 @@
 import type {
+  Activity,
   Exercise,
   PantryStock,
   Product,
@@ -35,6 +36,7 @@ export interface BackupTables {
   readonly workoutTemplates: readonly WorkoutTemplate[];
   readonly workouts: readonly Workout[];
   readonly workoutSets: readonly WorkoutSet[];
+  readonly activities: readonly Activity[];
 }
 
 export type BackupTableName = keyof BackupTables;

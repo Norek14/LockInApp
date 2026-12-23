@@ -1,4 +1,5 @@
 import type {
+  Activity,
   Exercise,
   PantryStock,
   Product,
@@ -21,13 +22,15 @@ import { InMemoryTable } from './in-memory-table';
  * Odpowiada bieżącej wersji schematu Dexie. Repozytoria w pamięci nie mają migracji: wersja 2
  * tylko dodaje tabele, a brakujące uzupełnia walidacja kopii.
  */
-const IN_MEMORY_SCHEMA_VERSION = 2;
+const IN_MEMORY_SCHEMA_VERSION = 3;
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
 const byCreatedAt = (a: { createdAt: number }, b: { createdAt: number }) =>
   a.createdAt - b.createdAt;
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 const byNewest = (a: Workout, b: Workout) => b.startedAt - a.startedAt;
+const byNewestDate = (a: { date: string; id: string }, b: { date: string; id: string }) =>
+  b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 /** Synchroniczny zapis opakowany w promise (jak asynchroniczne API Dexie). */
@@ -70,6 +73,7 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
     workoutTemplates: new InMemoryTable<WorkoutTemplate>((w) => w.id),
     workouts: new InMemoryTable<Workout>((w) => w.id),
     workoutSets: new InMemoryTable<WorkoutSet>((s) => s.id),
+    activities: new InMemoryTable<Activity>((a) => a.id),
   };
   const tables = Object.values(t) as InMemoryTable<unknown>[];
   let depth = 0;
@@ -222,6 +226,13 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
       save: (template) => write(() => t.workoutTemplates.put(template)),
     },
 
+    activities: {
+      getById: (id) => Promise.resolve(t.activities.get(id)),
+      list: () => Promise.resolve(t.activities.filter().sort(byNewestDate)),
+      save: (activity) => write(() => t.activities.put(activity)),
+      delete: (id) => write(() => t.activities.delete(id)),
+    },
+
     workouts: {
       getById: (id) => Promise.resolve(t.workouts.get(id)),
       getActive: () =>
@@ -254,6 +265,7 @@ export function createInMemoryRepositories(): Repositories & { unitOfWork: UnitO
           workoutTemplates: t.workoutTemplates.filter(),
           workouts: t.workouts.filter(),
           workoutSets: t.workoutSets.filter(),
+          activities: t.activities.filter(),
         }),
       migrate: (schemaVersion, data) =>
         schemaVersion <= IN_MEMORY_SCHEMA_VERSION

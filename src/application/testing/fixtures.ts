@@ -1,4 +1,5 @@
 import type {
+  Activity,
   Exercise,
   PantryStock,
   Product,
@@ -128,6 +129,14 @@ export const aWorkout = (overrides: Partial<Workout> = {}): Workout => ({
   name: 'Góra A',
   startedAt: 1_700_000_000_000,
   entries: [],
+  ...overrides,
+});
+
+export const anActivity = (overrides: Partial<Activity> = {}): Activity => ({
+  id: nextId('activity'),
+  kind: 'basketball',
+  date: '2026-12-22',
+  minutes: 90,
   ...overrides,
 });
 

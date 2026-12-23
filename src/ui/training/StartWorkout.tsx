@@ -1,11 +1,11 @@
-import { ClipboardList, History } from 'lucide-react';
+import { ClipboardList, History, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { startWorkout } from '../../application/training/workout';
 import type { Id, WorkoutTemplate } from '../../domain/model';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
-import { NEW_TEMPLATE_PATH, WORKOUT_HISTORY_PATH } from './paths';
+import { NEW_ACTIVITY_PATH, NEW_TEMPLATE_PATH, WORKOUT_HISTORY_PATH } from './paths';
 
 /** Wybór treningu: następny w kolejności planu wyróżniony, pozostałe pod nim (US-10.5). */
 export function StartWorkout({
@@ -80,6 +80,13 @@ export function StartWorkout({
       <button type="button" disabled={busy} onClick={() => void start()} className={secondary}>
         Zacznij bez planu
       </button>
+      <Link
+        to={NEW_ACTIVITY_PATH}
+        className="flex min-h-11 items-center justify-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400"
+      >
+        <Timer aria-hidden="true" className="size-5" />
+        Dodaj koszykówkę lub tlen
+      </Link>
       <Link
         to={WORKOUT_HISTORY_PATH}
         className="flex min-h-11 items-center justify-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400"

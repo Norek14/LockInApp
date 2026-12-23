@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Repositories, UnitOfWork } from '../ports';
 import {
+  anActivity,
   aMovement,
   anExercise,
   anIngredient,
@@ -413,6 +414,20 @@ export function describeRepositoryContract(
       });
     });
 
+    describe('activities', () => {
+      it('listuje od najnowszej daty; zapis, odczyt i usunięcie', async () => {
+        const old = anActivity({ id: 'a', date: '2026-12-01' });
+        const first = anActivity({ id: 'b', date: '2026-12-22' });
+        const second = anActivity({ id: 'c', date: '2026-12-22', note: 'mecz' });
+        for (const a of [first, old, second]) await repos.activities.save(a);
+        expect(await repos.activities.list()).toEqual([second, first, old]);
+        expect(await repos.activities.getById('c')).toEqual(second);
+
+        await repos.activities.delete('b');
+        expect(await repos.activities.list()).toEqual([second, old]);
+      });
+    });
+
     describe('backup', () => {
       const fullDatabase = () => {
         const product = aProduct({ slug: 'ryz' });
@@ -443,6 +458,7 @@ export function describeRepositoryContract(
           workoutSets: [
             aWorkoutSet({ workoutId: workout.id, entryId: 'entry', exerciseId: exercise.id }),
           ],
+          activities: [anActivity()],
         };
       };
 

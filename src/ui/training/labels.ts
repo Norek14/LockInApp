@@ -1,5 +1,5 @@
 import type { SetValues } from '../../application/training/workout';
-import type { ExerciseTarget, MovementPattern, Muscle } from '../../domain/model';
+import type { ActivityKind, ExerciseTarget, MovementPattern, Muscle } from '../../domain/model';
 import { plural } from '../../domain/shared/plural';
 import { formatWeight } from '../../domain/weight';
 
@@ -19,6 +19,14 @@ export const MUSCLE_LABELS: Readonly<Record<Muscle, string>> = {
   hamstrings: 'Dwugłowe uda',
   glutes: 'Pośladki',
   calves: 'Łydki',
+};
+
+export const ACTIVITY_LABELS: Readonly<Record<ActivityKind, string>> = {
+  basketball: 'Koszykówka',
+  bike: 'Rower',
+  airbike: 'Airbike',
+  treadmill: 'Bieżnia',
+  other: 'Inna aktywność',
 };
 
 export const PATTERN_LABELS: Readonly<Record<MovementPattern, string>> = {

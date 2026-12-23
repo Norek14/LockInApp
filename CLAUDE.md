@@ -48,6 +48,7 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
   szablonu nie zmienia zapisanych treningów. Najwyżej jeden trening bez `finishedAt`.
 - `WorkoutSet.exerciseId` = ćwiczenie faktycznie wykonane. Podpowiedzi, rekordy i bilans
   partii liczymy w locie. „Wynik startowy” (`isStartResult`) liczy się do rekordów, ale nie jest treningiem.
+- Koszykówka i tlen to osobna tabela `activities` (data kalendarzowa + minuty), nie `Workout`.
 - Tryb Kuchnia/Siłownia: `MODE_TABS` i `modeOfPath` w `ui/navigation/tabs.ts`; „Więcej” jest wspólne.
 
 ## Warstwa danych

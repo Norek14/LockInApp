@@ -90,6 +90,7 @@ describe('readBackup + restoreBackup', () => {
       workoutTemplates: [],
       workouts: [],
       workoutSets: [],
+      activities: [],
     });
     const backup = await readBackup(services, file);
     if (!backup.ok) throw new Error(backup.error.message);
@@ -171,6 +172,7 @@ describe('readBackup + restoreBackup', () => {
       workoutTemplates: [],
       workouts: [],
       workoutSets: [],
+      activities: [],
     });
   });
 

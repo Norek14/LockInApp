@@ -64,6 +64,7 @@ describe('exportBackup', () => {
         workoutTemplates: [],
         workouts: [],
         workoutSets: [],
+        activities: [],
       },
     });
     expect(await services.settings.get('lastBackupAt')).toBe(now);

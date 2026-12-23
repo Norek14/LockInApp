@@ -100,6 +100,33 @@ describe('Historia i rekordy (US-10.8)', () => {
     expect(within(records).getByText('65 kg × 8')).toBeInTheDocument();
   });
 
+  it('US-10.13: dodaje koszykówkę, pokazuje ją w historii i bilansie, usuwa', async () => {
+    const { services, router, user } = await setup('/silownia/trening/aktywnosc/nowa');
+    await user.selectOptions(await screen.findByLabelText('Rodzaj'), 'Koszykówka');
+    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByText('Podaj czas')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Czas (min)'), '90');
+    await user.type(screen.getByLabelText('Notatka'), 'mecz');
+    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByText('Dodano aktywność')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Plan' }));
+    await user.click(await screen.findByRole('link', { name: 'Bilans partii w tygodniu' }));
+    expect(texts(await screen.findByRole('list', { name: 'Koszykówka i tlen' }))).toEqual([
+      'Koszykówka90 min',
+    ]);
+
+    await router.navigate('/silownia/trening/historia');
+    const entry = await screen.findByRole('link', { name: /Koszykówka/ });
+    expect(entry).toHaveTextContent('90 min · mecz');
+    await user.click(entry);
+    await user.click(await screen.findByRole('button', { name: 'Usuń aktywność' }));
+    const confirm = within(screen.getByRole('dialog', { name: 'Usunąć aktywność?' }));
+    await user.click(confirm.getByRole('button', { name: 'Usuń' }));
+    expect(await screen.findByText('Usunięto aktywność')).toBeInTheDocument();
+    expect(await services.activities.list()).toEqual([]);
+  });
+
   it('lista treningów bez wyników startowych; usunięcie po potwierdzeniu', async () => {
     const { services, user } = await setup('/silownia/trening/historia');
     expect(texts(await screen.findByRole('list', { name: 'Zakończone treningi' }))).toEqual([

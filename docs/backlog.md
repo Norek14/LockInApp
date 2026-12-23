@@ -1119,7 +1119,19 @@ When otwieram je w treningu
 Then propozycja zostaje przy ostatnim ciężarze
 ```
 
-**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.12, 10 SP.
+#### US-10.13 Koszykówka i tlen
+
+**Jako** użytkownik, **chcę** zapisać koszykówkę i trening tlenowy, **aby** widzieć cały tydzień w jednym miejscu.
+
+**Priorytet:** Should · **SP:** 3
+
+```gherkin
+Given mecz albo spokojny rower
+When podaję rodzaj, datę i czas
+Then wpis jest w historii obok treningów, a minuty w bilansie tygodnia
+```
+
+**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.13, 13 SP.
 
 ## Rejestr ryzyk
 

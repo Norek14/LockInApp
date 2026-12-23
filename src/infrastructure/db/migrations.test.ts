@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { anExercise, aProduct } from '../../application/testing/fixtures';
+import { anActivity, anExercise, aProduct } from '../../application/testing/fixtures';
 import type { Product } from '../../domain/model';
 import { LockInDb } from './lockin-db';
 import { schemaVersions, type SchemaVersion } from './schema';
@@ -63,6 +63,32 @@ describe('migracje schematu', () => {
     const exercise = anExercise();
     await after.exercises.add(exercise);
     expect(await after.exercises.get(exercise.id)).toEqual(exercise);
+
+    await after.delete();
+  });
+
+  it('v2 → v3 (aktywności): siłownia bez zmian, nowa tabela gotowa do zapisu', async () => {
+    const name = 'lockin-migration-activities';
+    const before = new LockInDb(
+      name,
+      schemaVersions.filter((v) => v.version <= 2),
+    );
+    const exercise = anExercise();
+    await before.exercises.add(exercise);
+    before.close();
+
+    const after = new LockInDb(
+      name,
+      schemaVersions.filter((v) => v.version <= 3),
+    );
+    await after.open();
+
+    expect(after.verno).toBe(3);
+    expect(await after.exercises.toArray()).toEqual([exercise]);
+    expect(await after.activities.count()).toBe(0);
+    const activity = anActivity();
+    await after.activities.add(activity);
+    expect(await after.activities.get(activity.id)).toEqual(activity);
 
     await after.delete();
   });

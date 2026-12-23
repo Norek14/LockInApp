@@ -7,7 +7,7 @@ import { addWeeks, weekStart } from '../../domain/week';
 import { Chip, ChipBar } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { useServices } from '../services/services-context';
-import { MUSCLE_LABELS, setsText } from './labels';
+import { ACTIVITY_LABELS, MUSCLE_LABELS, setsText } from './labels';
 import { TRAINING_PLAN_PATH } from './paths';
 
 /** Serie na partię w tygodniu: wykonane i z planu (`/silownia/plan/bilans`) — US-10.9. */
@@ -58,6 +58,28 @@ export function MuscleBalanceScreen() {
                 <MuscleRow key={m.muscle} balance={m} weekOver={previous} />
               ))}
             </ul>
+            <h2 className="pt-3 text-sm font-semibold tracking-wide text-neutral-500 uppercase">
+              Koszykówka i tlen
+            </h2>
+            {balance.activities.length === 0 ? (
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                {previous
+                  ? 'Brak aktywności w poprzednim tygodniu.'
+                  : 'Brak aktywności w tym tygodniu.'}
+              </p>
+            ) : (
+              <ul
+                aria-label="Koszykówka i tlen"
+                className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900"
+              >
+                {balance.activities.map(({ kind, minutes }) => (
+                  <li key={kind} className="flex min-h-12 items-center gap-3 px-4 py-2">
+                    <span className="flex-1 font-medium">{ACTIVITY_LABELS[kind]}</span>
+                    <span className="text-sm tabular-nums">{minutes} min</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </div>

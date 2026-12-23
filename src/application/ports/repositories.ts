@@ -1,4 +1,5 @@
 import type {
+  Activity,
   Exercise,
   Id,
   IsoDate,
@@ -125,6 +126,14 @@ export interface WorkoutRepository {
   deleteSet(id: Id): Promise<void>;
 }
 
+export interface ActivityRepository {
+  getById(id: Id): Promise<Activity | undefined>;
+  /** Od najnowszej daty; w tym samym dniu od ostatnio dodanej. */
+  list(): Promise<Activity[]>;
+  save(activity: Activity): Promise<void>;
+  delete(id: Id): Promise<void>;
+}
+
 export interface Repositories {
   readonly products: ProductRepository;
   readonly recipes: RecipeRepository;
@@ -136,5 +145,6 @@ export interface Repositories {
   readonly exercises: ExerciseRepository;
   readonly workoutTemplates: WorkoutTemplateRepository;
   readonly workouts: WorkoutRepository;
+  readonly activities: ActivityRepository;
   readonly backup: BackupStore;
 }

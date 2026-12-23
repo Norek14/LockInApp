@@ -1,40 +1,56 @@
-import type { Exercise, Id, Workout, WorkoutSet } from '../../domain/model';
+import type { Activity, Exercise, Id, Workout, WorkoutSet } from '../../domain/model';
 import { exerciseRecords, isStartResult, type ExerciseRecords } from '../../domain/training';
+import { calendarDate } from '../../domain/week';
 import type { AppServices } from '../services';
 
 type HistoryServices = Pick<AppServices, 'workouts' | 'exercises'>;
 
 export interface WorkoutSummary {
+  readonly type: 'workout';
   readonly workout: Workout;
   readonly setCount: number;
   readonly exerciseCount: number;
 }
 
-export interface WorkoutHistory {
-  readonly items: readonly WorkoutSummary[];
-  /** Wszystkie zakończone treningi, także poza `limit`. */
+export interface ActivitySummary {
+  readonly type: 'activity';
+  readonly activity: Activity;
+}
+
+export interface TrainingHistory {
+  readonly items: readonly (WorkoutSummary | ActivitySummary)[];
+  /** Wszystkie wpisy, także poza `limit`. */
   readonly total: number;
 }
 
-/** Zakończone treningi od najnowszego, bez wyników startowych (US-10.8). */
-export async function listWorkoutHistory(
-  { workouts }: Pick<HistoryServices, 'workouts'>,
+/**
+ * Zakończone treningi (bez wyników startowych, US-10.8) i aktywności (US-10.13) od najnowszego
+ * dnia; w tym samym dniu najpierw treningi.
+ */
+export async function listTrainingHistory(
+  { workouts, activities }: Pick<AppServices, 'workouts' | 'activities'>,
   { limit }: { readonly limit: number },
-): Promise<WorkoutHistory> {
-  const finished = (await workouts.list()).filter(
-    (w) => w.finishedAt !== undefined && !isStartResult(w),
-  );
+): Promise<TrainingHistory> {
+  const [allWorkouts, allActivities] = await Promise.all([workouts.list(), activities.list()]);
+  const entries = [
+    ...allWorkouts
+      .filter((w) => w.finishedAt !== undefined && !isStartResult(w))
+      .map((workout) => ({ date: calendarDate(workout.startedAt), workout })),
+    ...allActivities.map((activity) => ({ date: activity.date, activity })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   const items = await Promise.all(
-    finished.slice(0, limit).map(async (workout): Promise<WorkoutSummary> => {
-      const sets = await workouts.listSets(workout.id);
+    entries.slice(0, limit).map(async (entry): Promise<WorkoutSummary | ActivitySummary> => {
+      if ('activity' in entry) return { type: 'activity', activity: entry.activity };
+      const sets = await workouts.listSets(entry.workout.id);
       return {
-        workout,
+        type: 'workout',
+        workout: entry.workout,
         setCount: sets.length,
         exerciseCount: new Set(sets.map((s) => s.exerciseId)).size,
       };
     }),
   );
-  return { items, total: finished.length };
+  return { items, total: entries.length };
 }
 
 export interface WorkoutDetails {

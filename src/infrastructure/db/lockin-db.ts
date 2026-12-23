@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
+  Activity,
   Exercise,
   PantryStock,
   Product,
@@ -37,6 +38,7 @@ export class LockInDb extends Dexie {
   declare workoutTemplates: EntityTable<WorkoutTemplate, 'id'>;
   declare workouts: EntityTable<Workout, 'id'>;
   declare workoutSets: EntityTable<WorkoutSet, 'id'>;
+  declare activities: EntityTable<Activity, 'id'>;
 
   /** Historia schematu, z którą otwarto bazę (kopie zapasowe migrują nią starsze pliki). */
   readonly schemaHistory: readonly SchemaVersion[];

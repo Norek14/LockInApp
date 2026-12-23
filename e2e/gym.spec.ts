@@ -91,9 +91,17 @@ test('siłownia: plan, zapis serii, przeładowanie w trakcie i zakończenie (US-
   await expect(page.getByText('Zapisano trening: 1 seria')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible();
 
+  // US-10.13: koszykówka obok treningów w historii.
+  await page.getByRole('link', { name: 'Dodaj koszykówkę lub tlen' }).click();
+  await page.getByLabel('Rodzaj').selectOption({ label: 'Koszykówka' });
+  await page.getByLabel('Czas (min)').fill('90');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Dodano aktywność')).toBeVisible();
+
   // US-10.8: historia i rekord z zapisanego treningu.
   await page.getByRole('link', { name: 'Historia treningów' }).click();
   await expect(page.getByRole('list', { name: 'Zakończone treningi' })).toContainText('Dół A');
+  await expect(page.getByRole('list', { name: 'Zakończone treningi' })).toContainText('90 min');
   await page.getByRole('link', { name: 'Ćwiczenia' }).click();
   await page.getByRole('link', { name: /Przysiad/ }).click();
   await expect(page.getByRole('region', { name: 'Rekordy' })).toContainText('82,5 kg × 8');

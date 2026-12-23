@@ -32,6 +32,7 @@ export function createDexieBackupStore(db: LockInDb): BackupStore {
         workoutTemplates: await db.workoutTemplates.toArray(),
         workouts: await db.workouts.toArray(),
         workoutSets: await db.workoutSets.toArray(),
+        activities: await db.activities.toArray(),
       })),
 
     /**
@@ -83,6 +84,7 @@ export function createDexieBackupStore(db: LockInDb): BackupStore {
           await db.workoutTemplates.bulkAdd([...data.workoutTemplates]);
           await db.workouts.bulkAdd([...data.workouts]);
           await db.workoutSets.bulkAdd([...data.workoutSets]);
+          await db.activities.bulkAdd([...data.activities]);
         })
         .catch(unwrapBulkError),
   };

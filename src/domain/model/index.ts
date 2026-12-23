@@ -1,3 +1,4 @@
+export * from './activity';
 export type * from './common';
 export type * from './pantry';
 export * from './product';

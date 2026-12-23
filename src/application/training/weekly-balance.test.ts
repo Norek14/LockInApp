@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { START_WORKOUT_NAME } from '../../domain/training';
-import { anExercise, aWorkout, aWorkoutSet, aWorkoutTemplate } from '../testing/fixtures';
+import {
+  anActivity,
+  anExercise,
+  aWorkout,
+  aWorkoutSet,
+  aWorkoutTemplate,
+} from '../testing/fixtures';
 import { createTestServices } from '../testing/test-services';
 import { getWeeklyBalance } from './weekly-balance';
 
@@ -30,9 +36,14 @@ describe('bilans partii w tygodniu (US-10.9)', () => {
       await services.workouts.saveSet(aWorkoutSet({ workoutId: id, exerciseId }));
     }
 
-    const { muscles, templateCount } = await getWeeklyBalance(services, '2026-12-21');
+    await services.activities.save(anActivity({ date: '2026-12-20' }));
+    await services.activities.save(anActivity({ date: '2026-12-21', minutes: 90 }));
+    await services.activities.save(anActivity({ date: '2026-12-27', minutes: 60 }));
+
+    const { muscles, templateCount, activities } = await getWeeklyBalance(services, '2026-12-21');
 
     expect(templateCount).toBe(1);
+    expect(activities).toEqual([{ kind: 'basketball', minutes: 150 }]);
     expect(muscles).toHaveLength(10);
     expect(muscles.filter((m) => m.planned + m.done > 0)).toEqual([
       { muscle: 'chest', planned: 0, done: 1 },

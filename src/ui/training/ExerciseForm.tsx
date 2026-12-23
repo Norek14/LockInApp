@@ -1,16 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown } from 'lucide-react';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import {
   exerciseFormSchema,
   type ExerciseFormOutput,
   type ExerciseFormValues,
 } from '../../application/training/exercise-form';
 import { Field } from '../components/Field';
+import { INPUT } from '../components/input-class';
+import { SelectField } from '../components/SelectField';
 import { MUSCLE_LABELS, PATTERN_LABELS } from './labels';
-
-const INPUT =
-  'min-h-11 w-full scroll-mt-24 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base aria-invalid:border-red-500 dark:border-neutral-700 dark:bg-neutral-900';
 
 interface ExerciseFormProps {
   readonly defaultValues: ExerciseFormValues;
@@ -127,44 +125,5 @@ export function ExerciseForm({ defaultValues, withStartResult, onSubmit }: Exerc
         Zapisz
       </button>
     </form>
-  );
-}
-
-function SelectField({
-  label,
-  placeholder,
-  hint,
-  options,
-  error,
-  registration,
-}: {
-  readonly label: string;
-  readonly placeholder: string;
-  readonly hint?: string;
-  readonly options: Readonly<Record<string, string>>;
-  readonly error: string | undefined;
-  readonly registration: UseFormRegisterReturn;
-}) {
-  return (
-    <Field label={label} error={error} {...(hint !== undefined && { hint })}>
-      {(props) => (
-        <div className="relative">
-          <select {...props} {...registration} className={`${INPUT} appearance-none pr-10`}>
-            <option value="" disabled>
-              {placeholder}
-            </option>
-            {Object.entries(options).map(([value, text]) => (
-              <option key={value} value={value}>
-                {text}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-neutral-500"
-          />
-        </div>
-      )}
-    </Field>
   );
 }

@@ -6,6 +6,8 @@ import type { LockInDb } from './lockin-db';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl');
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+const byNewestDate = (a: { date: string; id: string }, b: { date: string; id: string }) =>
+  b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
 const notArchived = (row: { archivedAt?: number }) => row.archivedAt === undefined;
 
 export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWork: UnitOfWork } {
@@ -138,6 +140,15 @@ export function createDexieRepositories(db: LockInDb): Repositories & { unitOfWo
       save: async (template) => {
         await db.workoutTemplates.put(template);
       },
+    },
+
+    activities: {
+      getById: (id) => db.activities.get(id),
+      list: async () => (await db.activities.toArray()).sort(byNewestDate),
+      save: async (activity) => {
+        await db.activities.put(activity);
+      },
+      delete: (id) => db.activities.delete(id),
     },
 
     workouts: {

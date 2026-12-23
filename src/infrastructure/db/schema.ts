@@ -40,4 +40,9 @@ export const schemaVersions: readonly SchemaVersion[] = [
       workoutSets: 'id, workoutId, exerciseId',
     },
   },
+  // Koszykówka i tlen (US-10.13): nowa tabela, reszta bez zmian.
+  {
+    version: 3,
+    stores: { activities: 'id, date' },
+  },
 ];
