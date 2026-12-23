@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowUp, ClipboardList, Pencil, Plus } from 'lucide-react';
+import { ArrowUp, ChartNoAxesColumn, ClipboardList, Pencil, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { moveTemplateUp } from '../../application/training/workout-template';
 import type { Id, WorkoutTemplate } from '../../domain/model';
@@ -7,7 +7,7 @@ import { Screen } from '../components/Screen';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { targetText } from '../training/labels';
-import { NEW_TEMPLATE_PATH, templatePath } from '../training/paths';
+import { BALANCE_PATH, NEW_TEMPLATE_PATH, templatePath } from '../training/paths';
 
 /** Stałe treningi w kolejności planu (US-10.4). */
 export function TrainingPlanScreen() {
@@ -39,6 +39,13 @@ export function TrainingPlanScreen() {
         </Link>
       }
     >
+      <Link
+        to={BALANCE_PATH}
+        className="mb-3 flex min-h-11 items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400"
+      >
+        <ChartNoAxesColumn aria-hidden="true" className="size-5" />
+        Bilans partii w tygodniu
+      </Link>
       {data === undefined ? (
         <p role="status" className="py-8 text-center text-neutral-500">
           Wczytuję plan…

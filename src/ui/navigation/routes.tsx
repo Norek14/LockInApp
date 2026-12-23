@@ -13,6 +13,7 @@ export type ScreenMap = Readonly<
     exerciseDetails: ComponentType;
     exerciseForm: ComponentType;
     import: ComponentType;
+    muscleBalance: ComponentType;
     pastWorkout: ComponentType;
     productForm: ComponentType;
     productHistory: ComponentType;
@@ -77,6 +78,11 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
         {
           path: '/silownia/trening/historia/:id',
           element: <screens.pastWorkout />,
+          errorElement: <ScreenError />,
+        },
+        {
+          path: '/silownia/plan/bilans',
+          element: <screens.muscleBalance />,
           errorElement: <ScreenError />,
         },
         ...['/silownia/plan/nowy', '/silownia/plan/:id'].map((path): RouteObject => ({

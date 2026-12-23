@@ -65,4 +65,9 @@ test('siłownia: plan, zapis serii, przeładowanie w trakcie i zakończenie (US-
   await page.getByRole('link', { name: /Przysiad/ }).click();
   await expect(page.getByRole('region', { name: 'Rekordy' })).toContainText('82,5 kg × 8');
   await expect(page.getByRole('list', { name: 'Historia' })).toContainText('Wynik startowy');
+
+  // US-10.9: wykonane serie na tle planu.
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Bilans partii w tygodniu' }).click();
+  await expect(page.getByRole('list', { name: 'Serie na partię' })).toContainText('1 z 3 serii');
 });

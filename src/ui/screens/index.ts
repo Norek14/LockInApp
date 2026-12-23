@@ -10,6 +10,7 @@ import { TargetsScreen } from '../settings/TargetsScreen';
 import { StockCheckScreen } from '../shopping/StockCheckScreen';
 import { ExerciseDetailsScreen } from '../training/ExerciseDetailsScreen';
 import { ExerciseFormScreen } from '../training/ExerciseFormScreen';
+import { MuscleBalanceScreen } from '../training/MuscleBalanceScreen';
 import { PastWorkoutScreen } from '../training/PastWorkoutScreen';
 import { TemplateFormScreen } from '../training/TemplateFormScreen';
 import { WorkoutHistoryScreen } from '../training/WorkoutHistoryScreen';
@@ -36,6 +37,7 @@ export const defaultScreens: ScreenMap = {
   exerciseDetails: ExerciseDetailsScreen,
   exerciseForm: ExerciseFormScreen,
   import: ImportScreen,
+  muscleBalance: MuscleBalanceScreen,
   pastWorkout: PastWorkoutScreen,
   productForm: ProductFormScreen,
   productHistory: ProductHistoryScreen,

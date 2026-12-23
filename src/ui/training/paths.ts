@@ -12,6 +12,7 @@ export const WORKOUT_HISTORY_PATH = `${WORKOUT_PATH}/historia`;
 export const pastWorkoutPath = (id: Id) => `${WORKOUT_HISTORY_PATH}/${encodeURIComponent(id)}`;
 
 export const TRAINING_PLAN_PATH = '/silownia/plan';
+export const BALANCE_PATH = `${TRAINING_PLAN_PATH}/bilans`;
 export const NEW_TEMPLATE_PATH = `${TRAINING_PLAN_PATH}/nowy`;
 export const templatePath = (id: Id) => `${TRAINING_PLAN_PATH}/${encodeURIComponent(id)}`;
 

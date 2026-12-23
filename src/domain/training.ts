@@ -1,10 +1,12 @@
-import type {
-  Exercise,
-  ExerciseTarget,
-  Muscle,
-  Workout,
-  WorkoutSet,
-  WorkoutTemplate,
+import {
+  MUSCLES,
+  type Exercise,
+  type ExerciseTarget,
+  type Id,
+  type Muscle,
+  type Workout,
+  type WorkoutSet,
+  type WorkoutTemplate,
 } from './model';
 import { matchesQuery } from './search';
 
@@ -69,6 +71,37 @@ export function exerciseRecords(sets: readonly WorkoutSet[]): ExerciseRecords | 
   const bestByWeight = [...best.values()].sort((a, b) => b.weight - a.weight);
   const [heaviest] = bestByWeight;
   return heaviest && { heaviest, bestByWeight };
+}
+
+export interface MuscleBalance {
+  readonly muscle: Muscle;
+  /** Serie w planie, gdy każdy trening robimy raz. */
+  readonly planned: number;
+  readonly done: number;
+}
+
+/**
+ * Serie na partię, zaplanowane i wykonane, dla wszystkich partii (US-10.9). Wykonane liczymy
+ * po faktycznym ćwiczeniu, więc zamiennik trafia do swojej partii.
+ */
+export function muscleBalance({
+  templates,
+  sets,
+  exercises,
+}: {
+  readonly templates: readonly WorkoutTemplate[];
+  readonly sets: readonly WorkoutSet[];
+  readonly exercises: readonly Exercise[];
+}): MuscleBalance[] {
+  const muscleOf = new Map<Id, Muscle>(exercises.map((e) => [e.id, e.muscle]));
+  const planned = templates.flatMap((t) => t.exercises);
+  return MUSCLES.map((muscle) => ({
+    muscle,
+    planned: planned
+      .filter((e) => muscleOf.get(e.exerciseId) === muscle)
+      .reduce((sum, e) => sum + e.target.sets, 0),
+    done: sets.filter((s) => muscleOf.get(s.exerciseId) === muscle).length,
+  }));
 }
 
 export interface SetSuggestion {

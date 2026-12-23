@@ -46,7 +46,8 @@ Dexie 4 (IndexedDB), uuid v7, React Router 7 (hash), lucide-react, vite-plugin-p
 - Ciężar = **liczba całkowita w gramach** (`domain/weight.ts`), hantle = ciężar jednego, 0 = masa ciała.
 - Ćwiczenia szablonu i treningu są tablicami w rekordzie; `Workout.entries` to migawka planu, więc edycja
   szablonu nie zmienia zapisanych treningów. Najwyżej jeden trening bez `finishedAt`.
-- `WorkoutSet.exerciseId` = ćwiczenie faktycznie wykonane. Podpowiedzi i rekordy liczymy w locie.
+- `WorkoutSet.exerciseId` = ćwiczenie faktycznie wykonane. Podpowiedzi, rekordy i bilans
+  partii liczymy w locie. „Wynik startowy” (`isStartResult`) liczy się do rekordów, ale nie jest treningiem.
 - Tryb Kuchnia/Siłownia: `MODE_TABS` i `modeOfPath` w `ui/navigation/tabs.ts`; „Więcej” jest wspólne.
 
 ## Warstwa danych
