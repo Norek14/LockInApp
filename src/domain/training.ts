@@ -115,18 +115,19 @@ export interface SetSuggestion {
 /**
  * Podwójna progresja (US-10.7): najpierw powtórzenia do góry zakresu we wszystkich seriach,
  * potem większy ciężar od dołu zakresu. Liczą się serie z największym ciężarem, więc
- * rozgrzewka nie przeszkadza. Przy masie własnego ciała (0) ciężaru nie dokładamy.
+ * rozgrzewka nie przeszkadza. Przy masie własnego ciała (0) i przy blokadzie (`holdWeight`,
+ * US-10.12) ciężaru nie dokładamy.
  */
 export function suggestSet(
   lastSets: readonly WorkoutSet[],
   target: ExerciseTarget,
-  weightStep: number,
+  { weightStep, holdWeight }: Pick<Exercise, 'weightStep' | 'holdWeight'>,
 ): SetSuggestion | undefined {
   const top = topSet(lastSets);
   if (!top) return undefined;
   const working = lastSets.filter((s) => s.weight === top.weight);
   const complete = working.filter((s) => s.reps >= target.repMax).length >= target.sets;
-  if (complete && top.weight > 0) {
+  if (complete && top.weight > 0 && !holdWeight) {
     return { weight: top.weight + weightStep, reps: target.repMin, increase: true };
   }
   const firstReps = working[0]?.reps ?? target.repMin;

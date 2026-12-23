@@ -26,7 +26,7 @@ export async function saveExercise(
     const [issue] = parsed.error.issues;
     return err({ code: 'EXERCISE_INVALID', message: issue?.message ?? 'Niepoprawne ćwiczenie' });
   }
-  const { note, startWeight, startReps, ...fields } = parsed.data;
+  const { note, holdWeight, startWeight, startReps, ...fields } = parsed.data;
   const { exercises, unitOfWork, ids } = services;
 
   return unitOfWork.run(async () => {
@@ -40,6 +40,7 @@ export async function saveExercise(
         existing?.slug ??
         (await freeSlug(fields.name, async (slug) => Boolean(await exercises.getBySlug(slug)))),
       ...fields,
+      ...(holdWeight && { holdWeight }),
       ...(note !== '' && { note }),
       ...(existing?.archivedAt !== undefined && { archivedAt: existing.archivedAt }),
     };

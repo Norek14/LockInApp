@@ -89,7 +89,7 @@ describe('suggestSet (US-10.7)', () => {
       aSet({ workoutId: 'w', weight: kg * 1000, reps, createdAt: i + 1 }),
     );
   const suggest = (rows: [number, number][], step = 2500) =>
-    suggestSet(lastTime(...rows), target, step);
+    suggestSet(lastTime(...rows), target, { weightStep: step });
 
   it.each<[string, [number, number][], object]>([
     [
@@ -150,6 +150,15 @@ describe('suggestSet (US-10.7)', () => {
     ];
     expect(suggest(full, 5000)?.weight).toBe(105_000);
     expect(suggest([])).toBeUndefined();
+  });
+
+  it('US-10.12: blokada zatrzymuje ciężar mimo pełnego zakresu', () => {
+    const full = lastTime([50, 12], [50, 12], [50, 12]);
+    expect(suggestSet(full, target, { weightStep: 2500, holdWeight: true })).toEqual({
+      weight: 50_000,
+      reps: 12,
+      increase: false,
+    });
   });
 });
 

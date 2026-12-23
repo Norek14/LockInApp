@@ -1107,7 +1107,19 @@ Then treningi o tej samej nazwie mają nowe ćwiczenia, a nic się nie dubluje
 
 - [ ] Plik z danymi osobistymi nie trafia do repozytorium (jest publiczne)
 
-**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.11, 9 SP.
+#### US-10.12 Blokada dokładania ciężaru
+
+**Jako** użytkownik po kontuzji, **chcę** wyłączyć dokładanie przy wybranym ćwiczeniu, **aby** aplikacja nie zachęcała do większego ciężaru bez zgody fizjoterapeuty.
+
+**Priorytet:** Should · **SP:** 1
+
+```gherkin
+Given ćwiczenie z blokadą i ostatnio wszystkie serie na górze zakresu
+When otwieram je w treningu
+Then propozycja zostaje przy ostatnim ciężarze
+```
+
+**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.12, 10 SP.
 
 ## Rejestr ryzyk
 

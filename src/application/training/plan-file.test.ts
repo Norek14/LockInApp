@@ -18,7 +18,7 @@ const file = (overrides: object = {}) => ({
         { kg: 72.5, reps: 6 },
       ],
     },
-    { ...squat, weightStepKg: 5 },
+    { ...squat, weightStepKg: 5, holdWeight: true },
   ],
   workouts: [
     {
@@ -55,6 +55,8 @@ describe('plan z pliku (US-10.11)', () => {
       [72_500, 8],
       [72_500, 6],
     ]);
+    expect(await services.exercises.getBySlug('przysiad')).toMatchObject({ holdWeight: true });
+    expect(lawka).not.toHaveProperty('holdWeight');
     const [template] = await services.workoutTemplates.list();
     expect(template?.exercises.map((e) => e.target)).toEqual([
       { sets: 3, repMin: 6, repMax: 8 },

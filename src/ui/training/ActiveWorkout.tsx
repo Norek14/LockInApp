@@ -274,7 +274,7 @@ function EntryCard({
     ? `${String(sets.length)} z ${String(entry.target.sets)} serii · ${repRangeText(entry.target)} powt.`
     : setsText(sets.length);
   const weightStep = exercise?.weightStep ?? DEFAULT_WEIGHT_STEP;
-  const suggestion = entry.target && suggestSet(previous, entry.target, weightStep);
+  const suggestion = entry.target && suggestSet(previous, entry.target, exercise ?? { weightStep });
   const initial = sets.at(-1) ??
     suggestion ??
     lastTopSet(previous) ?? { weight: 0, reps: entry.target?.repMin ?? DEFAULT_REPS };
@@ -317,7 +317,9 @@ function EntryCard({
                 <p className="font-semibold text-emerald-700 dark:text-emerald-400">
                   {suggestion.increase
                     ? `Czas dołożyć: ${setText(suggestion)}`
-                    : `Zostań przy ${formatWeight(suggestion.weight)}, aż zrobisz ${String(entry.target.sets)} × ${String(entry.target.repMax)}`}
+                    : exercise?.holdWeight
+                      ? `Bez dokładania: zostań przy ${formatWeight(suggestion.weight)}`
+                      : `Zostań przy ${formatWeight(suggestion.weight)}, aż zrobisz ${String(entry.target.sets)} × ${String(entry.target.repMax)}`}
                 </p>
               )}
             </div>

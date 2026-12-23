@@ -73,6 +73,17 @@ export function ExerciseForm({ defaultValues, withStartResult, onSubmit }: Exerc
           <input {...props} {...register('weightStep')} className={INPUT} inputMode="decimal" />
         )}
       </Field>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          type="checkbox"
+          {...register('holdWeight')}
+          className="size-5 shrink-0 accent-emerald-600"
+        />
+        <span>
+          Nie proponuj większego ciężaru
+          <span className="block text-sm text-neutral-500">Np. do czasu zgody fizjoterapeuty</span>
+        </span>
+      </label>
       <Field label="Notatka" error={errors.note?.message} hint="Widoczna podczas treningu">
         {(props) => <textarea {...props} {...register('note')} rows={2} className={INPUT} />}
       </Field>

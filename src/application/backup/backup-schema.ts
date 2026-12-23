@@ -129,6 +129,7 @@ const exercise = z.object({
   muscle: z.enum(MUSCLES),
   pattern: z.enum(MOVEMENT_PATTERNS),
   weightStep: z.int().positive(),
+  holdWeight: z.literal(true).exactOptional(),
   note: z.string().exactOptional(),
   archivedAt: timestamp.exactOptional(),
 });

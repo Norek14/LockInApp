@@ -122,6 +122,28 @@ describe('Zapis treningu (US-10.5)', () => {
     expect(await services.workouts.getActive()).toBeUndefined();
   });
 
+  it('US-10.12: blokada z edycji ćwiczenia zatrzymuje podpowiadany ciężar', async () => {
+    const { services, user } = await setup();
+    for (const id of ['s1', 's2']) {
+      await services.workouts.saveSet(
+        aWorkoutSet({ id, exerciseId: 'przysiad', weight: 80_000, reps: 10, createdAt: 1 }),
+      );
+    }
+    await user.click(await screen.findByRole('button', { name: 'Zacznij trening' }));
+    expect(await screen.findByText('Czas dołożyć: 82,5 kg × 6')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Ćwiczenia' }));
+    await user.click(await screen.findByRole('link', { name: /Przysiad/ }));
+    await user.click(await screen.findByRole('link', { name: 'Edytuj ćwiczenie' }));
+    await user.click(await screen.findByLabelText(/Nie proponuj większego ciężaru/));
+    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
+    await screen.findByRole('link', { name: 'Edytuj ćwiczenie' });
+
+    await user.click(screen.getByRole('link', { name: 'Trening' }));
+    expect(await screen.findByText('Bez dokładania: zostań przy 80 kg')).toBeInTheDocument();
+    expect(card('Przysiad').getByLabelText('Ciężar (kg)')).toHaveValue('80');
+  });
+
   it('US-10.6: „Zajęte” → zamiennik z własnym wynikiem albo „Zrób później”', async () => {
     const { services, user } = await setup();
     await services.exercises.save(anExercise({ id: 'suwnica', name: 'Suwnica' }));
@@ -173,6 +195,7 @@ describe('Zapis treningu (US-10.5)', () => {
     expect(card('Przysiad').getByLabelText('Powtórzenia')).toHaveValue('6');
 
     await user.click(card('Przysiad').getByRole('button', { name: 'Zapisz serię 1' }));
+    await screen.findByRole('button', { name: /^Popraw serię 1/ });
     await user.click(screen.getByRole('button', { name: 'Zakończ trening' }));
     await user.click(await screen.findByRole('button', { name: 'Zakończ' }));
     await screen.findByRole('heading', { name: 'Dół B' });

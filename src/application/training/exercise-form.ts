@@ -70,6 +70,7 @@ export const exerciseFormSchema = z
     muscle: choice<Muscle>(MUSCLES, 'Wybierz partię'),
     pattern: choice<MovementPattern>(MOVEMENT_PATTERNS, 'Wybierz ruch'),
     weightStep: weightSchema.pipe(z.number().positive('Musi być większe od 0')),
+    holdWeight: z.boolean(),
     note: z
       .string()
       .trim()
@@ -91,6 +92,7 @@ export const EMPTY_EXERCISE_FORM: ExerciseFormValues = {
   muscle: '',
   pattern: '',
   weightStep: '2,5',
+  holdWeight: false,
   note: '',
   startWeight: '',
   startReps: '',
@@ -103,6 +105,7 @@ export function exerciseToFormValues(exercise: Exercise): ExerciseFormValues {
     muscle: exercise.muscle,
     pattern: exercise.pattern,
     weightStep: kilogramsText(exercise.weightStep),
+    holdWeight: exercise.holdWeight ?? false,
     note: exercise.note ?? '',
   };
 }

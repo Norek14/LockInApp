@@ -46,6 +46,8 @@ export interface Exercise {
   readonly pattern: MovementPattern;
   /** Najmniejszy skok ciężaru w gramach (int, > 0). */
   readonly weightStep: number;
+  /** Nie proponuj większego ciężaru, np. do zgody fizjoterapeuty (US-10.12). */
+  readonly holdWeight?: true;
   /** Widoczna podczas treningu, np. o barku. */
   readonly note?: string;
   readonly archivedAt?: Timestamp;

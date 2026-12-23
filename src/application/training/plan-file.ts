@@ -39,6 +39,7 @@ const planFileSchema = z
         muscle: z.enum(MUSCLES),
         pattern: z.enum(MOVEMENT_PATTERNS),
         weightStepKg: kilograms.pipe(z.number().positive()),
+        holdWeight: z.literal(true).exactOptional(),
         note: z.string().trim().min(1).max(EXERCISE_NOTE_MAX_LENGTH).exactOptional(),
         /** Ostatni wynik, seria po serii. */
         lastResult: z
@@ -159,7 +160,8 @@ export async function applyPlanFile(
   const { exercises, workoutTemplates, unitOfWork, ids } = services;
   await unitOfWork.run(async () => {
     const idBySlug = new Map<string, Id>();
-    for (const { name, muscle, pattern, weightStepKg, note, lastResult } of plan.exercises) {
+    for (const planned of plan.exercises) {
+      const { name, muscle, pattern, weightStepKg, holdWeight, note, lastResult } = planned;
       const slug = slugify(name);
       const existing = await exercises.getBySlug(slug);
       const exercise: Exercise = existing ?? {
@@ -169,6 +171,7 @@ export async function applyPlanFile(
         muscle,
         pattern,
         weightStep: weightStepKg,
+        ...(holdWeight && { holdWeight }),
         ...(note !== undefined && { note }),
       };
       idBySlug.set(slug, exercise.id);
