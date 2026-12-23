@@ -76,7 +76,10 @@ describe('Zapis treningu (US-10.5)', () => {
     await user.click(screen.getByRole('button', { name: 'Zakończ trening' }));
     expect(await screen.findByText('Zapisano trening: 2 serie')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Dół B' })).toBeInTheDocument();
-    expect(release).toHaveBeenCalled();
+    // Sprzątanie efektu może się wykonać chwilę po zmianie ekranu.
+    await waitFor(() => {
+      expect(release).toHaveBeenCalled();
+    });
     expect((await services.workouts.list())[0]?.finishedAt).toBeDefined();
   });
 
