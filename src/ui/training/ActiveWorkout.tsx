@@ -7,45 +7,28 @@ import {
 import {
   addSet,
   addWorkoutExercise,
-  deleteSet,
   discardWorkout,
   finishWorkout,
   removeWorkoutExercise,
-  updateSet,
   type SetValues,
 } from '../../application/training/workout';
 import type { Exercise, Id, WorkoutEntry, WorkoutSet } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
-import { plural } from '../../domain/shared/plural';
 import type { Result } from '../../domain/shared/result';
 import { lastTopSet, suggestSet } from '../../domain/training';
 import { formatWeight } from '../../domain/weight';
-import { BottomSheet } from '../components/BottomSheet';
 import { useKeepScreenOn } from '../recipes/useKeepScreenOn';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { BusySheet } from './BusySheet';
+import { ConfirmSheet } from './ConfirmSheet';
+import { EditSetSheet } from './EditSetSheet';
 import { ExercisePicker } from './ExercisePicker';
-import { repRangeText } from './labels';
+import { DEFAULT_WEIGHT_STEP, repRangeText, setsByWeightText, setsText, setText } from './labels';
 import { SetEditor } from './SetEditor';
 import type { ActiveWorkoutData } from './useWorkout';
 
-const DEFAULT_WEIGHT_STEP = 2500;
 const DEFAULT_REPS = 10;
-
-const setText = (s: SetValues) => `${formatWeight(s.weight)} × ${String(s.reps)}`;
-/** „30 kg × 12 · 50 kg × 12, 10, 9” — kolejne serie z tym samym ciężarem razem. */
-function setsByWeightText(sets: readonly SetValues[]): string {
-  const groups: { weight: number; reps: number[] }[] = [];
-  for (const { weight, reps } of sets) {
-    const current = groups.at(-1);
-    if (current?.weight === weight) current.reps.push(reps);
-    else groups.push({ weight, reps: [reps] });
-  }
-  return groups.map((g) => `${formatWeight(g.weight)} × ${g.reps.join(', ')}`).join(' · ');
-}
-
-const setsText = (n: number) => `${String(n)} ${plural(n, 'seria', 'serie', 'serii')}`;
 
 /** Trening w toku: jedno rozwinięte ćwiczenie, serie zapisywane od razu do bazy (US-10.5). */
 export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
@@ -215,39 +198,20 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
         />
       )}
       {editing && (
-        <BottomSheet
-          title="Popraw serię"
-          description={byId.get(editing.exerciseId)?.name ?? 'Nieznane ćwiczenie'}
+        <EditSetSheet
+          set={editing}
+          exercise={byId.get(editing.exerciseId)}
           onClose={() => {
             setEditing(undefined);
           }}
-        >
-          <SetEditor
-            initial={editing}
-            weightStep={byId.get(editing.exerciseId)?.weightStep ?? DEFAULT_WEIGHT_STEP}
-            submitLabel="Zapisz zmianę"
-            onSubmit={async (values) => {
-              const ref = { workoutId, setId: editing.id };
-              if (report(await updateSet(services, { ...ref, ...values }))) setEditing(undefined);
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              void deleteSet(services, { workoutId, setId: editing.id }).then(report);
-              setEditing(undefined);
-            }}
-            className="min-h-12 font-semibold text-red-600 dark:text-red-400"
-          >
-            Usuń serię
-          </button>
-        </BottomSheet>
+        />
       )}
       {confirm === 'finish' && (
         <ConfirmSheet
           title="Zakończyć trening?"
           description={`Do planu brakuje: ${setsText(missing)}. Zapisane serie zostają.`}
           confirmLabel="Zakończ"
+          cancelLabel="Wróć do treningu"
           onConfirm={finish}
           onClose={() => {
             setConfirm(undefined);
@@ -263,6 +227,7 @@ export function ActiveWorkout({ data }: { readonly data: ActiveWorkoutData }) {
               : `Zapisane serie (${String(sets.length)}) zostaną usunięte. Tego nie da się cofnąć.`
           }
           confirmLabel="Porzuć"
+          cancelLabel="Wróć do treningu"
           onConfirm={async () => {
             report(await discardWorkout(services, { workoutId }));
           }}
@@ -404,41 +369,5 @@ function EntryCard({
         </div>
       )}
     </li>
-  );
-}
-
-function ConfirmSheet({
-  title,
-  description,
-  confirmLabel,
-  onConfirm,
-  onClose,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly confirmLabel: string;
-  readonly onConfirm: () => Promise<void>;
-  readonly onClose: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <BottomSheet title={title} description={description} onClose={onClose}>
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void onConfirm();
-          }}
-          className="min-h-12 rounded-xl bg-neutral-800 font-semibold text-white disabled:opacity-60 dark:bg-neutral-200 dark:text-neutral-900"
-        >
-          {confirmLabel}
-        </button>
-        <button type="button" onClick={onClose} className="min-h-12 font-semibold">
-          Wróć do treningu
-        </button>
-      </div>
-    </BottomSheet>
   );
 }

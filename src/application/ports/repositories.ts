@@ -116,7 +116,7 @@ export interface WorkoutRepository {
   /** Od najnowszego. */
   list(): Promise<Workout[]>;
   save(workout: Workout): Promise<void>;
-  /** Tylko dla porzuconego treningu w toku; serie usuwa use case. */
+  /** Usuwa sam trening; jego serie usuwa use case. */
   delete(id: Id): Promise<void>;
   /** Serie w kolejności zapisu. */
   listSets(workoutId: Id): Promise<WorkoutSet[]>;

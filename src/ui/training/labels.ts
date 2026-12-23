@@ -1,4 +1,11 @@
+import type { SetValues } from '../../application/training/workout';
 import type { ExerciseTarget, MovementPattern, Muscle } from '../../domain/model';
+import { plural } from '../../domain/shared/plural';
+import { formatWeight } from '../../domain/weight';
+
+/** Skok ciężaru, gdy ćwiczenia nie ma już w katalogu. */
+export const DEFAULT_WEIGHT_STEP = 2500;
+export const UNKNOWN_EXERCISE = 'Nieznane ćwiczenie';
 
 /** Od góry do dołu; ta sama kolejność w filtrach i sekcjach. */
 export const MUSCLE_LABELS: Readonly<Record<Muscle, string>> = {
@@ -42,3 +49,18 @@ export const targetText = (target: ExerciseTarget): string =>
 /** „8–12” albo „5”. */
 export const repRangeText = ({ repMin, repMax }: ExerciseTarget): string =>
   repMin === repMax ? String(repMin) : `${String(repMin)}–${String(repMax)}`;
+
+export const setText = (s: SetValues) => `${formatWeight(s.weight)} × ${String(s.reps)}`;
+
+/** „30 kg × 12 · 50 kg × 12, 10, 9” — kolejne serie z tym samym ciężarem razem. */
+export function setsByWeightText(sets: readonly SetValues[]): string {
+  const groups: { weight: number; reps: number[] }[] = [];
+  for (const { weight, reps } of sets) {
+    const current = groups.at(-1);
+    if (current?.weight === weight) current.reps.push(reps);
+    else groups.push({ weight, reps: [reps] });
+  }
+  return groups.map((g) => `${formatWeight(g.weight)} × ${g.reps.join(', ')}`).join(' · ');
+}
+
+export const setsText = (n: number) => `${String(n)} ${plural(n, 'seria', 'serie', 'serii')}`;

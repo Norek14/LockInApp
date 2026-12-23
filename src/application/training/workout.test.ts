@@ -6,6 +6,7 @@ import { createTestServices } from '../testing/test-services';
 import {
   addSet,
   addWorkoutExercise,
+  deleteFinishedWorkout,
   deleteSet,
   discardWorkout,
   finishWorkout,
@@ -123,6 +124,23 @@ describe('zapis treningu (US-10.5)', () => {
       'WORKOUT_NOT_ACTIVE',
     );
     expect(code(await discardWorkout(services, { workoutId }))).toBe('WORKOUT_NOT_ACTIVE');
+  });
+
+  it('US-10.8: w zakończonym treningu poprawia i usuwa serie, ale nie ostatnią', async () => {
+    const { services, workoutId, entryId } = await setup();
+    const first = value(await addSet(services, { workoutId, entryId, weight: 80_000, reps: 8 }));
+    const second = value(await addSet(services, { workoutId, entryId, weight: 80_000, reps: 7 }));
+    expect(code(await deleteFinishedWorkout(services, { workoutId }))).toBe('WORKOUT_NOT_FOUND');
+    await finishWorkout(services, { workoutId });
+
+    await updateSet(services, { workoutId, setId: first.id, weight: 85_000, reps: 8 });
+    expect(code(await deleteSet(services, { workoutId, setId: second.id }))).toBe('ok');
+    expect(code(await deleteSet(services, { workoutId, setId: first.id }))).toBe('WORKOUT_EMPTY');
+    expect(await services.workouts.listSets(workoutId)).toEqual([{ ...first, weight: 85_000 }]);
+
+    expect(code(await deleteFinishedWorkout(services, { workoutId }))).toBe('ok');
+    expect(await services.workouts.list()).toEqual([]);
+    expect(await services.workouts.listSetsByExercise('przysiad')).toEqual([]);
   });
 
   it('porzucenie usuwa trening i jego serie', async () => {

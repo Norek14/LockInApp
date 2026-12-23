@@ -1,11 +1,10 @@
 import type { Exercise, Id } from '../../domain/model';
 import type { DomainError } from '../../domain/shared/domain-error';
 import { err, ok, type Result } from '../../domain/shared/result';
+import { START_WORKOUT_NAME } from '../../domain/training';
 import type { AppServices } from '../services';
 import { freeSlug } from '../shared/free-slug';
 import { exerciseFormSchema, type ExerciseFormValues } from './exercise-form';
-
-export const START_WORKOUT_NAME = 'Wynik startowy';
 
 export interface SaveExerciseCommand {
   /** Brak = nowe ćwiczenie. */

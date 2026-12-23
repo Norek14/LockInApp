@@ -11,12 +11,15 @@ import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { ArchiveExerciseSection } from './ArchiveExerciseSection';
 import { ExerciseForm } from './ExerciseForm';
-import { readBack } from './paths';
+import { exercisePath, readBack } from './paths';
 
-/** Dodawanie (`/silownia/cwiczenia/nowe`) i edycja (`/silownia/cwiczenia/:id`) — US-10.3. */
+/** Dodawanie (`/silownia/cwiczenia/nowe`) i edycja (`/silownia/cwiczenia/:id/edycja`) — US-10.3. */
 export function ExerciseFormScreen() {
   const { id } = useParams();
-  const back = readBack(useLocation().state);
+  const listBack = readBack(useLocation().state);
+  // Edycja wraca do ćwiczenia, a ono dalej do listy.
+  const back = id === undefined ? listBack : exercisePath(id);
+  const backState = id === undefined ? undefined : { back: listBack };
   const services = useServices();
   const toast = useToast();
   const navigate = useNavigate();
@@ -33,13 +36,13 @@ export function ExerciseFormScreen() {
       return;
     }
     toast.show(id === undefined ? 'Dodano ćwiczenie' : 'Zapisano zmiany', 'success');
-    void navigate(back);
+    void navigate(back, { state: backState });
   };
 
   const title = id === undefined ? 'Nowe ćwiczenie' : 'Edycja ćwiczenia';
   if (id !== undefined && !existing) {
     return (
-      <Screen title={title} backTo={back}>
+      <Screen title={title} backTo={listBack}>
         {existing === undefined ? (
           <p role="status" className="py-8 text-center text-neutral-500">
             Wczytuję ćwiczenie…
@@ -47,7 +50,7 @@ export function ExerciseFormScreen() {
         ) : (
           <>
             <p className="py-8 text-center">Nie znaleziono ćwiczenia.</p>
-            <Link to={back} className="block text-center font-semibold text-emerald-700">
+            <Link to={listBack} className="block text-center font-semibold text-emerald-700">
               Wróć do listy
             </Link>
           </>
@@ -56,7 +59,7 @@ export function ExerciseFormScreen() {
     );
   }
   return (
-    <Screen title={title} backTo={back}>
+    <Screen title={title} backTo={back} backState={backState}>
       <ExerciseForm
         key={id ?? 'new'}
         defaultValues={existing ? exerciseToFormValues(existing) : EMPTY_EXERCISE_FORM}
@@ -64,7 +67,7 @@ export function ExerciseFormScreen() {
         onSubmit={submit}
       />
       {existing && existing.archivedAt === undefined && (
-        <ArchiveExerciseSection exercise={existing} back={back} />
+        <ArchiveExerciseSection exercise={existing} back={listBack} />
       )}
     </Screen>
   );

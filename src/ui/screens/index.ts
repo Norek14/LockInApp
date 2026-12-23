@@ -8,8 +8,11 @@ import { RecipeDetailsScreen } from '../recipes/RecipeDetailsScreen';
 import { RecipeFormScreen } from '../recipes/RecipeFormScreen';
 import { TargetsScreen } from '../settings/TargetsScreen';
 import { StockCheckScreen } from '../shopping/StockCheckScreen';
+import { ExerciseDetailsScreen } from '../training/ExerciseDetailsScreen';
 import { ExerciseFormScreen } from '../training/ExerciseFormScreen';
+import { PastWorkoutScreen } from '../training/PastWorkoutScreen';
 import { TemplateFormScreen } from '../training/TemplateFormScreen';
+import { WorkoutHistoryScreen } from '../training/WorkoutHistoryScreen';
 import { ExercisesScreen } from './ExercisesScreen';
 import { MoreScreen } from './MoreScreen';
 import { PantryScreen } from './PantryScreen';
@@ -30,8 +33,10 @@ export const defaultScreens: ScreenMap = {
   more: MoreScreen,
   archive: ArchiveScreen,
   backup: BackupScreen,
+  exerciseDetails: ExerciseDetailsScreen,
   exerciseForm: ExerciseFormScreen,
   import: ImportScreen,
+  pastWorkout: PastWorkoutScreen,
   productForm: ProductFormScreen,
   productHistory: ProductHistoryScreen,
   recipeDetails: RecipeDetailsScreen,
@@ -39,4 +44,5 @@ export const defaultScreens: ScreenMap = {
   targets: TargetsScreen,
   templateForm: TemplateFormScreen,
   stockCheck: StockCheckScreen,
+  workoutHistory: WorkoutHistoryScreen,
 };

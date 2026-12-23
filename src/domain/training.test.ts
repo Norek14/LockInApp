@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Muscle, Workout, WorkoutSet, WorkoutTemplate } from './model';
-import { filterExercises, lastTopSet, nextTemplate, suggestSet } from './training';
+import { exerciseRecords, filterExercises, lastTopSet, nextTemplate, suggestSet } from './training';
 import { formatWeight, kilogramsText, parseKilograms } from './weight';
 
 const anExercise = (name: string, muscle: Muscle) => ({ name, muscle });
@@ -54,6 +54,31 @@ describe('lastTopSet', () => {
     const tired = aSet({ workoutId: 'w2', weight: 80_000, reps: 6, createdAt: 4 });
     expect(lastTopSet([record, warmUp, best, tired])).toEqual(best);
     expect(lastTopSet([])).toBeUndefined();
+  });
+});
+
+describe('exerciseRecords (US-10.8)', () => {
+  const set = (weight: number, reps: number, createdAt: number) =>
+    aSet({ workoutId: 'w', weight, reps, createdAt });
+
+  it('największy ciężar i najlepsze powtórzenia przy każdym ciężarze', () => {
+    const records = exerciseRecords([
+      set(50_000, 10, 1),
+      set(50_000, 12, 2),
+      set(60_000, 5, 3),
+      set(60_000, 6, 4),
+      // Powtórzony rekord zachowuje pierwszą datę.
+      set(50_000, 12, 5),
+    ]);
+    expect(records?.heaviest).toMatchObject({ weight: 60_000, reps: 6 });
+    expect(records?.bestByWeight.map((s) => [s.weight, s.reps, s.createdAt])).toEqual([
+      [60_000, 6, 4],
+      [50_000, 12, 2],
+    ]);
+  });
+
+  it('bez serii nie ma rekordów', () => {
+    expect(exerciseRecords([])).toBeUndefined();
   });
 });
 

@@ -10,8 +10,10 @@ export type ScreenMap = Readonly<
   Record<TabId, ComponentType> & {
     archive: ComponentType;
     backup: ComponentType;
+    exerciseDetails: ComponentType;
     exerciseForm: ComponentType;
     import: ComponentType;
+    pastWorkout: ComponentType;
     productForm: ComponentType;
     productHistory: ComponentType;
     recipeDetails: ComponentType;
@@ -19,6 +21,7 @@ export type ScreenMap = Readonly<
     stockCheck: ComponentType;
     targets: ComponentType;
     templateForm: ComponentType;
+    workoutHistory: ComponentType;
   }
 >;
 
@@ -54,11 +57,28 @@ export function buildRoutes(screens: ScreenMap): RouteObject[] {
           element: <screens.productHistory />,
           errorElement: <ScreenError />,
         },
-        ...['/silownia/cwiczenia/nowe', '/silownia/cwiczenia/:id'].map((path): RouteObject => ({
-          path,
-          element: <screens.exerciseForm />,
+        ...['/silownia/cwiczenia/nowe', '/silownia/cwiczenia/:id/edycja'].map(
+          (path): RouteObject => ({
+            path,
+            element: <screens.exerciseForm />,
+            errorElement: <ScreenError />,
+          }),
+        ),
+        {
+          path: '/silownia/cwiczenia/:id',
+          element: <screens.exerciseDetails />,
           errorElement: <ScreenError />,
-        })),
+        },
+        {
+          path: '/silownia/trening/historia',
+          element: <screens.workoutHistory />,
+          errorElement: <ScreenError />,
+        },
+        {
+          path: '/silownia/trening/historia/:id',
+          element: <screens.pastWorkout />,
+          errorElement: <ScreenError />,
+        },
         ...['/silownia/plan/nowy', '/silownia/plan/:id'].map((path): RouteObject => ({
           path,
           element: <screens.templateForm />,

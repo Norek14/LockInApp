@@ -58,6 +58,7 @@ describe('Katalog ćwiczeń (US-10.3)', () => {
     expect(screen.queryByText('Lat pulldown')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /Wyciskanie leżąc/ }));
+    await user.click(await screen.findByRole('link', { name: 'Edytuj ćwiczenie' }));
     const note = await screen.findByLabelText('Notatka');
     expect(note).toHaveValue('Bark: wolno');
     // Wynik startowy ma sens tylko przy dodawaniu.
@@ -67,11 +68,13 @@ describe('Katalog ćwiczeń (US-10.3)', () => {
     await user.click(screen.getByRole('button', { name: 'Zapisz' }));
 
     expect(await screen.findByText('Bark: do połowy')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/silownia/cwiczenia/lawka');
+    await user.click(screen.getByRole('link', { name: 'Wróć' }));
     expect(router.state.location.search).toBe('?partia=chest');
   });
 
   it('archiwizuje i przywraca z Archiwum', async () => {
-    const { user } = await renderApp(CATALOG, '/silownia/cwiczenia/pulldown');
+    const { user } = await renderApp(CATALOG, '/silownia/cwiczenia/pulldown/edycja');
     const button = await screen.findByRole('button', { name: 'Archiwizuj ćwiczenie' });
     await waitFor(() => {
       expect(button).toBeEnabled();

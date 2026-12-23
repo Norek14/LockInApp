@@ -12,6 +12,10 @@ const NOT_ACTIVE: DomainError = {
   code: 'WORKOUT_NOT_ACTIVE',
   message: 'Ten trening jest już zakończony',
 };
+export const WORKOUT_NOT_FOUND: DomainError = {
+  code: 'WORKOUT_NOT_FOUND',
+  message: 'Nie znaleziono treningu',
+};
 const SET_NOT_FOUND: DomainError = { code: 'SET_NOT_FOUND', message: 'Nie znaleziono serii' };
 export const ENTRY_NOT_FOUND: DomainError = {
   code: 'ENTRY_NOT_FOUND',
@@ -114,13 +118,14 @@ export interface SetRef {
   readonly setId: Id;
 }
 
+/** Poprawia serię, także w zakończonym treningu (US-10.8). */
 export async function updateSet(
   services: WorkoutServices,
   { workoutId, setId, weight, reps }: SetValues & SetRef,
 ): Promise<Result<WorkoutSet, DomainError>> {
   const invalid = validateSet({ weight, reps });
   if (invalid) return err(invalid);
-  return onActive(services, workoutId, async () => {
+  return services.unitOfWork.run(async () => {
     const set = (await services.workouts.listSets(workoutId)).find((s) => s.id === setId);
     if (!set) return err(SET_NOT_FOUND);
     const updated: WorkoutSet = { ...set, weight, reps };
@@ -129,13 +134,19 @@ export async function updateSet(
   });
 }
 
+/** Usuwa serię; zakończony trening musi zachować co najmniej jedną. */
 export async function deleteSet(
   services: WorkoutServices,
   { workoutId, setId }: SetRef,
 ): Promise<Result<void, DomainError>> {
-  return onActive(services, workoutId, async () => {
+  return services.unitOfWork.run(async () => {
+    const workout = await services.workouts.getById(workoutId);
+    if (!workout) return err(WORKOUT_NOT_FOUND);
     const sets = await services.workouts.listSets(workoutId);
     if (!sets.some((s) => s.id === setId)) return err(SET_NOT_FOUND);
+    if (workout.finishedAt !== undefined && sets.length === 1) {
+      return err({ code: 'WORKOUT_EMPTY', message: 'To jedyna seria — usuń cały trening' });
+    }
     await services.workouts.deleteSet(setId);
     return ok(undefined);
   });
@@ -198,10 +209,25 @@ export async function discardWorkout(
   { workoutId }: { readonly workoutId: Id },
 ): Promise<Result<void, DomainError>> {
   return onActive(services, workoutId, async () => {
-    for (const set of await services.workouts.listSets(workoutId)) {
-      await services.workouts.deleteSet(set.id);
-    }
-    await services.workouts.delete(workoutId);
+    await removeWithSets(services, workoutId);
     return ok(undefined);
   });
+}
+
+/** Usuwa zakończony trening zapisany przez pomyłkę, razem z seriami (US-10.8). */
+export async function deleteFinishedWorkout(
+  services: WorkoutServices,
+  { workoutId }: { readonly workoutId: Id },
+): Promise<Result<void, DomainError>> {
+  return services.unitOfWork.run(async () => {
+    const workout = await services.workouts.getById(workoutId);
+    if (workout?.finishedAt === undefined) return err(WORKOUT_NOT_FOUND);
+    await removeWithSets(services, workoutId);
+    return ok(undefined);
+  });
+}
+
+async function removeWithSets({ workouts }: WorkoutServices, workoutId: Id): Promise<void> {
+  for (const set of await workouts.listSets(workoutId)) await workouts.deleteSet(set.id);
+  await workouts.delete(workoutId);
 }

@@ -13,6 +13,13 @@ export interface ExerciseFilter {
   readonly muscle?: Muscle;
 }
 
+/** Nazwa treningu, w którym trzymamy wynik podany przy dodawaniu ćwiczenia (US-10.3). */
+export const START_WORKOUT_NAME = 'Wynik startowy';
+
+/** Wynik podany z pamięci: liczy się do rekordów, ale nie jest odbytym treningiem. */
+export const isStartResult = (workout: Workout): boolean =>
+  workout.templateId === undefined && workout.name === START_WORKOUT_NAME;
+
 /** Ćwiczenia pasujące do wyszukiwania i partii; kolejność bez zmian. */
 export const filterExercises = <T extends Pick<Exercise, 'name' | 'muscle'>>(
   exercises: readonly T[],
@@ -44,6 +51,25 @@ const topSet = (sets: readonly WorkoutSet[]): WorkoutSet | undefined =>
 /** Najlepsza seria z ostatniego treningu z tym ćwiczeniem. */
 export const lastTopSet = (sets: readonly WorkoutSet[]): WorkoutSet | undefined =>
   topSet(lastWorkoutSets(sets));
+
+export interface ExerciseRecords {
+  /** Największy ciężar, a przy nim najwięcej powtórzeń. */
+  readonly heaviest: WorkoutSet;
+  /** Najlepsza seria przy każdym ciężarze, od najcięższego. */
+  readonly bestByWeight: readonly WorkoutSet[];
+}
+
+/** Rekordy z serii w kolejności zapisu; powtórzony wynik nie zmienia daty rekordu (US-10.8). */
+export function exerciseRecords(sets: readonly WorkoutSet[]): ExerciseRecords | undefined {
+  const best = new Map<number, WorkoutSet>();
+  for (const set of sets) {
+    const current = best.get(set.weight);
+    if (!current || set.reps > current.reps) best.set(set.weight, set);
+  }
+  const bestByWeight = [...best.values()].sort((a, b) => b.weight - a.weight);
+  const [heaviest] = bestByWeight;
+  return heaviest && { heaviest, bestByWeight };
+}
 
 export interface SetSuggestion {
   /** Gramy. */
