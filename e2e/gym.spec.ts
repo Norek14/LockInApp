@@ -26,6 +26,39 @@ test('siłownia: przełączenie trybu i ćwiczenie z wynikiem startowym (US-10.2
   await expect(page.getByRole('list', { name: 'Plecy' })).toContainText('Lat pulldown');
 });
 
+test('siłownia: plan wczytany z pliku (US-10.11)', async ({ page }) => {
+  await page.goto('./#/silownia/plan');
+  await page.getByLabel('Wybierz plik planu').setInputFiles({
+    name: 'plan.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: 'lockin-training-plan',
+        version: 1,
+        exercises: [
+          {
+            name: 'Suwnica',
+            muscle: 'quads',
+            pattern: 'squat',
+            weightStepKg: 5,
+            lastResult: [{ kg: 100, reps: 8 }],
+          },
+        ],
+        workouts: [
+          { name: 'Nogi', exercises: [{ name: 'Suwnica', sets: 3, repMin: 6, repMax: 8 }] },
+        ],
+      }),
+    ),
+  });
+  const sheet = page.getByRole('dialog', { name: 'Wczytać plan?' });
+  await expect(sheet).toContainText('Nowe ćwiczenia: 1. Nowe treningi: Nogi.');
+  await sheet.getByRole('button', { name: 'Wczytaj' }).click();
+  await expect(page.getByRole('list', { name: 'Treningi w planie' })).toContainText('3 × 6–8');
+  await page.getByRole('link', { name: 'Trening', exact: true }).click();
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
+  await expect(page.getByText('Ostatnio: 100 kg × 8')).toBeVisible();
+});
+
 test('siłownia: plan, zapis serii, przeładowanie w trakcie i zakończenie (US-10.4, US-10.5)', async ({
   page,
 }) => {

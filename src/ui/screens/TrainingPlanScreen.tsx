@@ -7,6 +7,7 @@ import { Screen } from '../components/Screen';
 import { useServices } from '../services/services-context';
 import { useToast } from '../toast/toast-context';
 import { targetText } from '../training/labels';
+import { PlanFileButton } from '../training/PlanFileButton';
 import { BALANCE_PATH, NEW_TEMPLATE_PATH, templatePath } from '../training/paths';
 
 /** Stałe treningi w kolejności planu (US-10.4). */
@@ -76,6 +77,7 @@ export function TrainingPlanScreen() {
           ))}
         </ul>
       )}
+      <PlanFileButton />
     </Screen>
   );
 }

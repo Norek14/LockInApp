@@ -18,7 +18,7 @@ const invalid = (message: string) => err({ code: 'TEMPLATE_INVALID', message });
 const inRange = (value: number, max: number) =>
   Number.isInteger(value) && value >= 1 && value <= max;
 
-const isValidTarget = ({ sets, repMin, repMax }: ExerciseTarget) =>
+export const isValidTarget = ({ sets, repMin, repMax }: ExerciseTarget) =>
   inRange(sets, MAX_TARGET_SETS) &&
   inRange(repMin, MAX_TARGET_REPS) &&
   inRange(repMax, MAX_TARGET_REPS) &&

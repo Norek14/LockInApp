@@ -1089,7 +1089,25 @@ When otwieram jego historię
 Then widzę wykres najcięższej serii z każdego treningu
 ```
 
-**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.10, 7 SP.
+#### US-10.11 Wczytanie planu z pliku
+
+**Jako** użytkownik, **chcę** wczytać gotowy plan z pliku, **aby** nie przepisywać 20 ćwiczeń ręcznie.
+
+**Priorytet:** Should · **SP:** 2
+
+```gherkin
+Given plik JSON z ćwiczeniami i treningami
+When wybieram go na ekranie Plan i potwierdzam
+Then ćwiczenia, ostatnie wyniki i treningi są w aplikacji, a wcześniejsze dane zostają
+
+Given plan wczytany wcześniej
+When wczytuję poprawiony plik
+Then treningi o tej samej nazwie mają nowe ćwiczenia, a nic się nie dubluje
+```
+
+- [ ] Plik z danymi osobistymi nie trafia do repozytorium (jest publiczne)
+
+**Kolejność:** (1) US-10.1–10.5, 19 SP — pierwszy trening zapisany w aplikacji; (2) US-10.6, 10.7, 5 SP — zamiany i progresja; (3) US-10.8–10.11, 9 SP.
 
 ## Rejestr ryzyk
 

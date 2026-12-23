@@ -5,6 +5,7 @@ import { START_WORKOUT_NAME } from '../../domain/training';
 import type { AppServices } from '../services';
 import { freeSlug } from '../shared/free-slug';
 import { exerciseFormSchema, type ExerciseFormValues } from './exercise-form';
+import type { SetValues } from './workout';
 
 export interface SaveExerciseCommand {
   /** Brak = nowe ćwiczenie. */
@@ -26,7 +27,7 @@ export async function saveExercise(
     return err({ code: 'EXERCISE_INVALID', message: issue?.message ?? 'Niepoprawne ćwiczenie' });
   }
   const { note, startWeight, startReps, ...fields } = parsed.data;
-  const { exercises, workouts, unitOfWork, ids, clock } = services;
+  const { exercises, unitOfWork, ids } = services;
 
   return unitOfWork.run(async () => {
     const existing = id === undefined ? undefined : await exercises.getById(id);
@@ -45,26 +46,30 @@ export async function saveExercise(
     await exercises.save(exercise);
 
     if (!existing && startWeight !== undefined && startReps !== undefined) {
-      const now = clock.now();
-      const workoutId = ids.next();
-      const entryId = ids.next();
-      await workouts.save({
-        id: workoutId,
-        name: START_WORKOUT_NAME,
-        startedAt: now,
-        finishedAt: now,
-        entries: [{ id: entryId, exerciseId: exercise.id }],
-      });
-      await workouts.saveSet({
-        id: ids.next(),
-        workoutId,
-        entryId,
-        exerciseId: exercise.id,
-        weight: startWeight,
-        reps: startReps,
-        createdAt: now,
-      });
+      await saveStartResult(services, exercise.id, [{ weight: startWeight, reps: startReps }]);
     }
     return ok(exercise);
   });
+}
+
+/** Zapamiętany wynik jako zakończony trening „Wynik startowy”; wywołuj w transakcji. */
+export async function saveStartResult(
+  { workouts, ids, clock }: Pick<AppServices, 'workouts' | 'ids' | 'clock'>,
+  exerciseId: Id,
+  sets: readonly SetValues[],
+): Promise<void> {
+  const now = clock.now();
+  const workoutId = ids.next();
+  const entryId = ids.next();
+  await workouts.save({
+    id: workoutId,
+    name: START_WORKOUT_NAME,
+    startedAt: now,
+    finishedAt: now,
+    entries: [{ id: entryId, exerciseId }],
+  });
+  for (const { weight, reps } of sets) {
+    const set = { id: ids.next(), workoutId, entryId, exerciseId, weight, reps, createdAt: now };
+    await workouts.saveSet(set);
+  }
 }
